@@ -1,6 +1,6 @@
 # Under the Milky Way
 
-[Explore Half Dome](https://cktang88.github.io/meridian-2050/stars/) · [Take the flight](https://cktang88.github.io/meridian-2050/stars/?fly) · [View the photograph](../stars.jpg)
+[Explore Half Dome](https://cktang88.github.io/meridian-2050/stars/) · [Take the flight](https://cktang88.github.io/meridian-2050/stars/?fly) · [View the photograph](../stars.jpg) · [Skills, prompts and reviews](making-of/README.md)
 
 [![The reconstructed Milky Way over Half Dome](poster.webp)](https://cktang88.github.io/meridian-2050/stars/)
 
@@ -16,6 +16,10 @@ Move the pointer or tap once for controls. **Space** starts or pauses a 54-secon
 | ? | Open the controls guide |
 
 A 2∶3 window gives the closest framing to the exposure. Wide screens reveal extra ridges and sky. Use [18 seconds](https://cktang88.github.io/meridian-2050/stars/?frame=18) to start paused near the Lagoon or [31 seconds](https://cktang88.github.io/meridian-2050/stars/?frame=31) to start among the stars.
+
+## Recreate this scene
+
+The [making-of folder](making-of/README.md) includes the [creative prompts](making-of/PROMPTS.md), the complete Shader Skills archive, the Nebula Pair reference, [three rounds of review](making-of/review/README.md) and the [offline build instructions](making-of/README.md#build-the-offline-viewer).
 
 ## What is measured
 
