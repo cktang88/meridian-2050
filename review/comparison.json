@@ -1,0 +1,62 @@
+[
+  {
+    "shot": "plaza",
+    "render": {
+      "dark": 0.0904,
+      "hot": 0.0004,
+      "mean": 0.2858,
+      "localContrast": 0.0351
+    },
+    "target": {
+      "dark": 0.0644,
+      "hot": 0.0044,
+      "mean": 0.2856,
+      "localContrast": 0.0549
+    }
+  },
+  {
+    "shot": "counter",
+    "render": {
+      "dark": 0.1204,
+      "hot": 0,
+      "mean": 0.2594,
+      "localContrast": 0.0293
+    },
+    "target": {
+      "dark": 0.1021,
+      "hot": 0.0001,
+      "mean": 0.2819,
+      "localContrast": 0.0479
+    }
+  },
+  {
+    "shot": "rail",
+    "render": {
+      "dark": 0.0829,
+      "hot": 0.0001,
+      "mean": 0.2499,
+      "localContrast": 0.0245
+    },
+    "target": {
+      "dark": 0.0539,
+      "hot": 0.0082,
+      "mean": 0.2511,
+      "localContrast": 0.0374
+    }
+  },
+  {
+    "shot": "south",
+    "render": {
+      "dark": 0.1241,
+      "hot": 0,
+      "mean": 0.1876,
+      "localContrast": 0.0281
+    },
+    "target": {
+      "dark": 0.0673,
+      "hot": 0.0022,
+      "mean": 0.2371,
+      "localContrast": 0.0463
+    }
+  }
+]
