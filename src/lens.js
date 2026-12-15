@@ -4,12 +4,11 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshSurfaceSampler} from 'three/addons/math/MeshSurfaceSampler.js'
 import {clock,hash,stream} from './optics.js'
 import {group,mesh,ring,glow,builder} from './build.js'
-import {bundled} from './cast.js'
 
 const aqua=0x68f7f0,rand=stream(508)
 export const attention=uniform(0),shelter=uniform(0)
 export async function presence(parent){
-  const file=await new GLTFLoader().loadAsync(bundled?'./scan.glb':'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r180/examples/models/gltf/LeePerrySmith/LeePerrySmith.glb')
+  const file=await new GLTFLoader().loadAsync('./scan.glb')
   const scan=file.scene.getObjectByProperty('isMesh',true)
   const portrait=group(parent,3.55,3.59,0)
   portrait.scale.setScalar(.741)

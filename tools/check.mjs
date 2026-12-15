@@ -1,3 +1,5 @@
+import {existsSync} from 'node:fs'
+import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 import {mkdir,writeFile} from 'node:fs/promises'
@@ -29,6 +31,14 @@ try{
     checks.add(createHash('sha256').update(image).digest('hex'))
   }
   assert.equal(checks.size,6)
+  if(existsSync('dist/Meridian-2050.html')){
+    const file=pathToFileURL('dist/Meridian-2050.html')
+    await page.context().setOffline(true)
+    await page.goto(file.href+'?webgl&frame=0')
+    await page.waitForSelector('body[data-ready], body.failed',{state:'attached'})
+    assert.equal(await page.getAttribute('body','data-ready'),'WebGL2',errors.join(' '))
+    console.log('Offline file loaded without network access')
+  }
   assert.deepEqual(errors,[])
   await writeFile('frames/results.json',JSON.stringify({size,uniqueFrames:checks.size}))
 }finally{

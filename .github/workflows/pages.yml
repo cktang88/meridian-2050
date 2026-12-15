@@ -2,7 +2,7 @@ name: Render and publish Meridian
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'src/**', 'tools/**', 'package*.json']
+    paths: ['index.html', 'public/**', 'mark.svg', 'NOTICE.md', '.github/workflows/pages.yml', 'src/**', 'tools/**', 'package*.json']
   workflow_dispatch:
 concurrency:
   group: pages
@@ -18,8 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
-      - run: npm run build
+      - run: npm ci --no-audit --no-fund
+      - run: npm run offline
       - run: npx playwright install chromium --only-shell
       - run: npm run check
       - run: cp -r frames dist/ && cp package-lock.json dist/

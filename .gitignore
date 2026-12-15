@@ -1,6 +1,4 @@
 node_modules/
 dist/
 frames/
-*.log
 .DS_Store
-.env*

@@ -1,3 +1,4 @@
+import '@fontsource-variable/manrope'
 import * as T from 'three/webgpu'
 import {controls} from './interface.js'
 import {crowd} from './crowd.js'
@@ -6,6 +7,8 @@ import {clock,atmosphere,pipeline,wetPlaza,virtual} from './optics.js'
 import {skyline,transit} from './city.js'
 import {presence,path,tide,rain,telemetry} from './lens.js'
 import {group,disk,ring} from './build.js'
+
+if(window.meridianAssets)T.DefaultLoadingManager.setURLModifier(url=>window.meridianAssets[url]??url)
 
 async function run(){
   const params=new URLSearchParams(location.search),still=params.has('frame')

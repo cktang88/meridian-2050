@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "node tools/build.mjs",
+    "offline": "npm run build && node tools/offline.mjs",
     "check": "node tools/check.mjs",
     "preview": "vite preview"
   },
