@@ -1,0 +1,172 @@
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none;
+}
+body {
+  margin: 0;
+  background: #030616 url(poster.webp) center/cover no-repeat;
+  color: white;
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+  overflow: hidden;
+}
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+  opacity: 0;
+}
+.loaded canvas {
+  opacity: 1;
+  transition: opacity 0.45s ease;
+}
+canvas:active {
+  cursor: grabbing;
+}
+#status {
+  position: fixed;
+  bottom: 7%;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+  letter-spacing: 0.06em;
+  font-size: 13px;
+  text-shadow: 0 1px 4px black;
+}
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  padding: 42px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  background: linear-gradient(transparent, #03020c87);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+}
+nav.visible,
+nav:focus-within {
+  opacity: 1;
+}
+nav.visible button,
+nav:focus-within button {
+  pointer-events: auto;
+}
+button {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-weight: 500;
+  color: inherit;
+  border: 0;
+  background: none;
+  border-radius: 24px;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  filter: drop-shadow(0 1px 4px #050412);
+  opacity: 0.88;
+  transition: background 0.2s;
+}
+button:hover,
+button:focus-visible {
+  opacity: 1;
+  background: #fff2;
+}
+button:focus-visible {
+  outline: 1px solid white;
+}
+svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#flight {
+  width: auto;
+  margin-right: auto;
+  padding: 0 14px;
+  gap: 9px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+#flight svg {
+  width: 16px;
+  fill: currentColor;
+}
+dialog {
+  position: fixed;
+  width: min(390px, 90vw);
+  background: #0a0c1de6;
+  color: #f6f4ff;
+  border: 1px solid #fff2;
+  border-radius: 17px;
+  padding: 26px;
+  backdrop-filter: blur(18px);
+}
+dialog::backdrop {
+  background: #03061659;
+}
+dialog button {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+}
+h1 {
+  margin: 0;
+  font-weight: 500;
+  font-size: 21px;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 9px 10px;
+  margin: 22px 0;
+}
+dd {
+  margin: 0;
+  text-align: right;
+  color: #eee4ff;
+}
+p {
+  color: #c6c8d6;
+}
+a {
+  color: inherit;
+}
+.credit {
+  margin-bottom: 0;
+  font-size: 12px;
+}
+@media (max-width: 420px) {
+  nav {
+    padding-inline: 6px;
+  }
+  button {
+    width: 40px;
+  }
+  #flight {
+    padding: 0 8px;
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

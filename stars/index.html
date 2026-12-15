@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#030616" />
+    <meta
+      name="description"
+      content="Explore the stars above Half Dome in a three-dimensional reconstruction of the Milky Way."
+    />
+    <title>Half Dome · Under the Milky Way</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e3cce8' d='M16 0L19 13L32 16L19 19L16 32L13 19L0 16L13 13Z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="scene.css" />
+  </head>
+  <body>
+    <canvas
+      tabindex="0"
+      aria-label="Milky Way above Half Dome. Drag to look around, scroll or pinch to move closer, press Space for a guided flight."
+    ></canvas>
+    <div id="status" role="status">Loading starlight…</div>
+    <nav aria-label="View controls" hidden>
+      <button id="flight" title="Guided flight (Space)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="symbol" d="M6 4 20 12 6 20Z" /></svg>
+        <span>Fly through</span>
+      </button>
+      <button id="reset" aria-label="Return to Half Dome" title="Return to Half Dome (R)">
+        <svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.8 7M3 4v6h6" /></svg>
+      </button>
+      <button id="out" aria-label="Move back" title="Move back (S)">
+        <svg viewBox="0 0 24 24"><path d="M5 12H19" /></svg>
+      </button>
+      <button id="in" aria-label="Move closer" title="Move closer (W)">
+        <svg viewBox="0 0 24 24"><path d="M5 12H19M12 5V19" /></svg>
+      </button>
+      <button id="help" aria-label="Show controls" title="Controls (?)">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.2 9a2.8 2.8 0 1 1 4.2 2.4Q12 12.3 12 13.5M12 17v-.2" />
+        </svg>
+      </button>
+      <button id="fullscreen" aria-label="Toggle full screen" title="Full screen (F)">
+        <svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15" /></svg>
+      </button>
+    </nav>
+    <dialog aria-labelledby="title">
+      <form method="dialog">
+        <button title="Close" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6 18 18M6 18 18 6" /></svg>
+        </button>
+      </form>
+      <h1 id="title">Under the Milky Way</h1>
+      <p>Start above Half Dome. Aim at a patch of sky and move closer to travel through the stars.</p>
+      <dl>
+        <dt>Look around</dt>
+        <dd>Drag or arrow keys</dd>
+        <dt>Move in or out</dt>
+        <dd>Scroll, pinch or W / S</dd>
+        <dt>Shift viewpoint</dt>
+        <dd>Shift + drag or A / D</dd>
+        <dt>Guided flight</dt>
+        <dd>Space</dd>
+        <dt>Return home</dt>
+        <dd>R or double tap</dd>
+        <dt>Hide controls</dt>
+        <dd>H</dd>
+      </dl>
+      <p class="credit">
+        Reconstructed from
+        <a
+          href="https://github.com/cktang88/meridian-2050/blob/main/stars.jpg"
+          target="_blank"
+          rel="noopener"
+          >one exposure</a
+        >. Distances and scenery outside the frame are imagined.
+      </p>
+    </dialog>
+    <script type="module" src="viewer.js"></script>
+  </body>
+</html>
