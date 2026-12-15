@@ -1,3 +1,4 @@
+import { groundLevel } from './terrain.js'
 import { solids } from './world.js'
 import { MathUtils as M, Vector2 } from 'three/webgpu'
 export function walk(camera, canvas, frame) {
@@ -91,10 +92,7 @@ export function walk(camera, canvas, frame) {
     phase += Math.hypot(x - p.x, z - p.z) * 8.3
     p.y = M.damp(
       p.y,
-      1.78 +
-        M.smoothstep(Math.abs(p.x), 4.36, 4.69) * 0.109 +
-        Math.sin(phase) * 0.019 * Math.min(1, vel.length()) -
-        0.55 * key('KeyC'),
+      1.78 + groundLevel(p.x, p.z) + Math.sin(phase) * 0.019 * Math.min(1, vel.length()) - 0.55 * key('KeyC'),
       10,
       dt,
     )

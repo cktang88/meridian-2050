@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Night Walk · Photo comparison</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: #0f1013;
+        color: #f4f0eb;
+        font:
+          14px system-ui,
+          sans-serif;
+        display: grid;
+        place-items: center;
+      }
+      main {
+        width: min(94vw, calc((100dvh - 138px) * 4 / 3));
+        min-width: min(94vw, 460px);
+        padding: 16px 0;
+      }
+      header,
+      footer,
+      nav {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+        gap: 12px;
+      }
+      h1 {
+        font-size: 18px;
+        font-weight: 550;
+        letter-spacing: -0.4px;
+        margin: 0;
+      }
+      nav {
+        padding: 3px;
+        background: #25262a;
+        border-radius: 24px;
+      }
+      button {
+        font: inherit;
+        border: 0;
+        background: none;
+        color: #c3c3c5;
+        cursor: pointer;
+        padding: 6px 15px;
+        border-radius: 20px;
+        font-size: 13px;
+      }
+      button[aria-pressed='true'] {
+        color: #17120e;
+        background: #f7e0bc;
+      }
+      figure {
+        --split: 50%;
+        margin: 15px 0;
+        aspect-ratio: 4/3;
+        position: relative;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #19191c;
+      }
+      img,
+      input,
+      .rail {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+      }
+      #photo {
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+      .rail {
+        width: 1px;
+        background: #fff;
+        left: var(--split);
+        box-shadow: 0 0 6px #0008;
+      }
+      .rail:after {
+        content: '‹  ›';
+        font-size: 23px;
+        position: absolute;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        background: #fff;
+        color: #111;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        text-align: center;
+        line-height: 32px;
+        box-shadow: 0 1px 10px #0006;
+      }
+      input {
+        cursor: ew-resize;
+        opacity: 0;
+        touch-action: none;
+      }
+      figure:has(input:focus-visible) {
+        outline: 2px solid #ffe1b4;
+        outline-offset: 4px;
+      }
+      footer {
+        font-size: 12px;
+        color: #b3b2b4;
+      }
+      footer b {
+        font-size: 13px;
+        color: #f4f0eb;
+        font-weight: 500;
+      }
+      @media (max-width: 480px) {
+        footer {
+          font-size: 11px;
+        }
+        footer b {
+          font-size: 12px;
+        }
+        button {
+          padding: 5px 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Night Walk</h1>
+        <nav aria-label="Camera">
+          <button aria-pressed="true">Wide</button><button aria-pressed="false">Tight</button>
+        </nav>
+      </header>
+      <figure>
+        <img id="render" alt="Three.js render" />
+        <img id="photo" alt="Reference photograph" />
+        <div class="rail"></div>
+        <input aria-label="Photo coverage" type="range" min="0" max="100" value="50" step="0.1" />
+      </figure>
+      <footer><b>Photograph</b><span>Drag to compare</span><b>3D render</b></footer>
+    </main>
+    <script>
+      const pairs = [
+        ['../../C70F395E-4B92-4D35-8DB2-4C39760D8BC9.jpg', '../review/wide.jpg'],
+        ['../../95A7AA77-B852-4217-B7CE-0AF4E7C965E3.jpg', '../review/tight.jpg'],
+      ]
+      const buttons = document.querySelectorAll('button'),
+        range = document.querySelector('input')
+      function show(i) {
+        buttons.forEach((b, k) => b.setAttribute('aria-pressed', k === i))
+        document.getElementById('photo').src = pairs[i][0]
+        document.getElementById('render').src = pairs[i][1]
+      }
+      buttons.forEach((b, i) => (b.onclick = () => show(i)))
+      range.oninput = () => document.querySelector('figure').style.setProperty('--split', range.value + '%')
+      show(0)
+    </script>
+  </body>
+</html>

@@ -1,8 +1,8 @@
 # Night Walk
 
-A first-person reconstruction of the two night street photographs. The camera starts on the road behind the silver sedan. There is no photographic backdrop. The cars, homes, street furniture, trees, pavement and lighting are generated locally.
+A first-person reconstruction of the two night street photographs. The camera starts on the road behind the silver sedan. There is no photographic backdrop. The cars, homes, street furniture, trees, pavement and lighting are generated locally. Both original JPEGs in the parent directory are required during the build and are embedded in the standalone files.
 
-[Wide render](review/wide.jpg) · [Tight render](review/tight.jpg)
+[Comparison slider](reference/compare.html) · [Wide render](review/wide.jpg) · [Tight render](review/tight.jpg)
 
 ## Explore
 
@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Visit http://localhost:3000/. To make a self-contained copy, run `npm run build` and open `dist/Night-Walk.html` in a browser. The build also creates a normal static site in `dist`. No remote models, images, fonts or audio are required.
+Visit http://localhost:3000/. To make a self-contained copy, run `npm run build` and open `dist/Night-Walk.html` in a browser. Open `dist/Compare.html` to slide between each original photograph and the corresponding still from the renderer. The build also creates a static site in `dist`. No remote models, images, fonts or audio are required.
 
 | Input | Action |
 | --- | --- |
@@ -34,7 +34,9 @@ The two framing presets are calibrated for a 4:3 viewport. Other shapes retain v
 
 Three.js uses WebGPU with a WebGL 2 fallback. Add `?gl` to force the fallback. TSL shades the sky and pavement, then combines a normal and material pass with screen-space reflections, ground-truth ambient occlusion, bloom, ACES tone mapping, FXAA and fine grain. Nearby lights use cached shadow maps. Reflection rays are limited to visible surfaces and a procedural environment supplies off-screen radiance. Street and porch lights are prioritized around the camera to limit shader cost. Lighting can change at the edge of a light's range. Interactive resolution adapts to frame time.
 
-The terrain, vehicle and planting modules use metre-scale coordinates. Positive Y is up. The primary camera faces approximately down negative Z. `reference/landmarks.json` stores hand-traced positions in the two 1280 × 960 reference frames, with the origin at top left. Only these measurements are stored. Dimensions, occluded surfaces, distances and the street beyond the photographed area are estimated.
+The terrain, vehicle and planting modules use metre-scale coordinates. Positive Y is up. The primary camera faces approximately down negative Z. `reference/landmarks.json` stores hand-traced positions in the two 1280 × 960 reference frames, with the origin at top left. Dimensions, occluded surfaces, distances and the street beyond the photographed area are estimated.
+
+The two reference images also supply material detail. At startup, `survey.js` removes broad lighting gradients from the visible road and extracts grain from the face of the timber pole. The road shader samples the residual by projecting world positions into the calibrated wide camera. This keeps the aggregate fixed underfoot as you move. A generated height field adds smaller stones, pits and changes in roughness across the whole road. Both views contribute to the cloud density map, which moves with the wind and blends into procedural clouds beyond the photographed sky.
 
 Run the control tests and capture the production build with Playwright.
 
@@ -44,8 +46,11 @@ npm run build
 npx playwright install chromium --only-shell
 FILE=1 W=1280 npm run check -- 1 2 3 4 5 6
 FILE=1 GL=1 W=3840 npm run check -- 1
+FILE=1 GL=1 W=2560 npm run check -- 2
 ```
 
 The commands use POSIX environment variable syntax. Still mode fixes the cloud clock and disables adaptive pixel scaling. The renderer writes PNGs in `frames/`. The software adapter may take several minutes per high-resolution frame. Set `CHROME` to use an existing Chromium executable. Without `FILE=1`, start the development server first.
 
 To draw the traced edges and lamp centers over the two generated frames, install Pillow and run `python reference/trace.py frames/1.png frames/2.png`. This adds separate *.trace.png files. Cyan marks outlines and orange circles locate lights.
+
+To check exposure and texture after changing materials, run `python reference/measure.py wide frames/1.png` or `python reference/measure.py tight frames/2.png`. The report compares average sRGB values and the root mean square of luminance differences between adjacent rows at the resolution of the references. These measurements help locate areas with too much contrast or lost texture. Use the slider to judge shape, perspective and the direction of light.

@@ -1,3 +1,6 @@
+import { wide, tight, referenceCamera } from './calibration.js'
+import { diffraction, trackSources } from './optics.js'
+import { measure } from './survey.js'
 import { ao } from 'three/addons/tsl/display/GTAONode.js'
 import { ambience } from './ambience.js'
 import { walk } from './walk.js'
@@ -6,6 +9,13 @@ import { plants } from './plants.js'
 import * as T from 'three/webgpu'
 import {
   pass,
+  convertToTexture,
+  vec2,
+  vec3,
+  screenSize,
+  smoothstep,
+  mix,
+  uniform,
   mrt,
   output,
   normalView,
@@ -27,7 +37,7 @@ import { sky, utilities, relight, seconds } from './lighting.js'
 const params = new URLSearchParams(location.search),
   still = params.has('still')
 const renderer = new T.WebGPURenderer({ forceWebGL: params.has('gl'), antialias: false })
-await renderer.init()
+await Promise.all([renderer.init(), measure()])
 console.log(renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2')
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
@@ -47,13 +57,7 @@ function resize() {
 resize()
 window.onresize = resize
 function frame(i = 1) {
-  camera.position.set(1.48, 1.78, 0)
-  camera.rotation.set(0.0413, -0.15926, 0, 'YXZ')
-  camera.fov = 50.29
-  if (i === 2) {
-    camera.fov = 23.566
-    camera.rotation.set(0.03397, -0.22879, 0, 'YXZ')
-  }
+  referenceCamera(camera, i === 2 ? tight : wide)
   if (i === 3) {
     camera.position.set(6.82, 1.74, -8)
     camera.rotation.set(-0.09, -0.45, 0, 'YXZ')
@@ -74,11 +78,11 @@ function frame(i = 1) {
 }
 frame(Number(params.get('view')))
 sky()
-ground()
 houses()
 utilities()
 plants()
 cars()
+ground()
 console.log('built')
 const pipeline = new T.RenderPipeline(renderer),
   passNode = pass(scene, camera)
@@ -90,24 +94,45 @@ reflections.resolutionScale = 0.6
 reflections.maxDistance.value = 9
 reflections.thickness.value = 0.16
 reflections.quality.value = 0.35
-const glow = bloom(beauty, 0.19, 0.39, 1.08)
+const glow = bloom(beauty, 0.14, 0.48, 1.08)
 const contact = ao(passNode.getTextureNode('depth'), normals, camera)
 contact.resolutionScale = 0.65
 contact.radius.value = 0.56
 contact.thickness.value = 0.43
 contact.samples.value = 12
-const color = beauty.rgb.mul(contact.r.mul(0.7).add(0.3)).add(glow.rgb).add(reflections.rgb.mul(0.72))
-const vignette = uv().sub(0.5).length().pow(2).mul(0.43).oneMinus()
+const color = beauty.rgb
+  .mul(contact.r.mul(0.7).add(0.3))
+  .add(glow.rgb)
+  .add(diffraction(beauty))
+  .add(reflections.rgb.mul(0.44))
+const vignette = uv().sub(0.5).length().pow(2).mul(0.33).oneMinus()
 const film = renderOutput(vec4(color.mul(vignette), 1), T.ACESFilmicToneMapping, T.SRGBColorSpace)
 pipeline.outputColorTransform = false
-pipeline.outputNode = vec4(
-  fxaa(film).rgb.add(
-    hash(screenCoordinate.x.add(screenCoordinate.y.mul(4096)))
-      .sub(0.5)
-      .mul(0.021),
-  ),
-  1,
+// Preserve the small contrast changes in the asphalt and brushed concrete
+// without sharpening silhouettes or increasing the brightness of lamp halos.
+const image = convertToTexture(film)
+const cleaned = fxaa(image).rgb
+const stepUV = vec2(1).div(screenSize)
+const neighbours = image
+  .sample(uv().add(stepUV))
+  .rgb.add(image.sample(uv().sub(stepUV)).rgb)
+  .add(image.sample(uv().add(stepUV.mul(vec2(-1, 1)))).rgb)
+  .add(image.sample(uv().add(stepUV.mul(vec2(1, -1)))).rgb)
+  .mul(0.25)
+const detail = image.rgb.sub(neighbours)
+const crisp = smoothstep(0.18, 0.41, detail.g.abs())
+  .oneMinus()
+  .mul(smoothstep(0.11, 0.3, cleaned.g))
+const gradation = cleaned.add(
+  detail
+    .clamp(-0.095, 0.095)
+    .mul(smoothstep(0.5, 0.95, uv().y).mul(0.235).add(0.144))
+    .mul(crisp),
 )
+const lens = uniform(0)
+const balanced = gradation.mul(mix(vec3(1.01, 1.023, 1.04), vec3(0.999, 0.967, 0.94), lens))
+const dither = hash(screenCoordinate.x.add(screenCoordinate.y.mul(4096))).sub(0.5)
+pipeline.outputNode = vec4(balanced.add(dither.mul(0.014)), 1)
 const target =
   still && renderer.backend.isWebGPUBackend
     ? new T.RenderTarget(innerWidth, innerHeight, { depthBuffer: false })
@@ -130,8 +155,10 @@ if (target) {
     view.getContext('2d').putImageData(image, 0, 0)
   }
 }
-function render() {
-  relight(camera)
+function render(dt = 0) {
+  relight(camera, dt)
+  trackSources(camera)
+  lens.value = T.MathUtils.smoothstep(50 - camera.fov, 0, 26)
   pipeline.render()
 }
 if (still)
@@ -157,7 +184,7 @@ if (!still) {
     update(Math.min(0.08, dt))
     sound(camera)
     seconds.value = t * 0.001
-    render()
+    render(Math.min(dt, 0.08))
     // Adapt pixel count only after shader warmup, with hysteresis between steps.
     if (warmup++ < 20 || document.hidden) return
     elapsed += dt

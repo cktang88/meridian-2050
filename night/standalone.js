@@ -14,3 +14,9 @@ const page = html.replace(
     '\n</script>',
 )
 await writeFile('dist/Night-Walk.html', page)
+let comparison = await readFile('reference/compare.html', 'utf8')
+for (const [, path] of comparison.matchAll(/'((?:\.\.\/)+[\w\/-]+\.jpg)'/g)) {
+  const bytes = await readFile('reference/' + path)
+  comparison = comparison.replace(path, () => 'data:image/jpeg;base64,' + bytes.toString('base64'))
+}
+await writeFile('dist/Compare.html', comparison)

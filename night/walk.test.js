@@ -1,8 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PerspectiveCamera } from 'three/webgpu'
+import { readFileSync } from 'node:fs'
+import { referenceCamera, wide, tight, poles } from './calibration.js'
+import { PerspectiveCamera, Vector3 } from 'three/webgpu'
 import { walk } from './walk.js'
 import { block, solids } from './world.js'
+import { groundLevel, vergeOffset } from './terrain.js'
 import { fleet } from './cars.js'
 
 function harness() {
@@ -10,9 +13,7 @@ function harness() {
   globalThis.document = {}
   globalThis.innerWidth = 1280
   const camera = new PerspectiveCamera(50.29)
-  camera.position.set(1.48, 1.78, 0)
-  camera.rotation.order = 'YXZ'
-  camera.rotation.y = -0.15926
+  referenceCamera(camera, wide)
   const canvas = { setPointerCapture() {} }
   const preset = []
   const update = walk(camera, canvas, (i) => preset.push(i))
@@ -63,4 +64,34 @@ test('All camera shortcuts and zoom limits', () => {
   canvas.onwheel({ deltaY: -5000 })
   tick(120)
   assert.ok(camera.fov >= 17 && camera.fov < 17.01)
+})
+
+test('Dropped entries, curved verges and the side drive agree with pedestrian height', () => {
+  assert.equal(groundLevel(0, -22), 0)
+  assert.equal(groundLevel(-6.8, -26), 0)
+  assert.equal(groundLevel(6.8, -16), 0.109)
+  assert.ok(groundLevel(5.2, -16) < groundLevel(5.2, -11))
+  assert.ok(groundLevel(4.02, -30) > 0.1)
+  for (let i = -770; i < 330; i++) {
+    const z = i * 0.1
+    assert.ok(Math.abs(vergeOffset(z) - vergeOffset(z + 0.1)) < 0.012)
+  }
+})
+
+test('Both photo lenses place the three main streetlights within five pixels of their traced centers', () => {
+  const measurements = JSON.parse(readFileSync(new URL('./reference/landmarks.json', import.meta.url)))
+  const [w, h] = measurements.size
+  const camera = new PerspectiveCamera(50, w / h, 0.065, 210)
+  for (const [key, lens] of Object.entries({ wide, tight })) {
+    referenceCamera(camera, lens)
+    camera.updateMatrixWorld()
+    assert.ok(Math.abs((camera.projectionMatrix.elements[5] * h) / 2 - lens.focal) < 0.1)
+    for (let i = 0; i < 3; i++) {
+      const [, z, arm, height] = poles[3 - i]
+      const point = new Vector3(arm, height + 0.002, z).project(camera)
+      const [x, y] = measurements[key].lights[i]
+      const error = Math.hypot(((point.x + 1) * w) / 2 - x, ((1 - point.y) * h) / 2 - y)
+      assert.ok(error < 5, `${key} light ${i + 1}: ${error.toFixed(2)}px`)
+    }
+  }
 })

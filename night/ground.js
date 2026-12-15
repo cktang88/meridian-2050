@@ -1,10 +1,13 @@
-import { positionWorld, texture, vec2, uv, smoothstep } from 'three/tsl'
+import { normalViewGeometry, positionWorld, texture, vec2, vec3, mix, uv, smoothstep } from 'three/tsl'
+import { pavement, contactAtlas } from './pavement.js'
+import { solids } from './world.js'
+import { vergeOffset, groundLevel } from './terrain.js'
 import { fleet } from './cars.js'
 import * as T from 'three/webgpu'
 import { rng, scene, mat, box, mesh, batch } from './world.js'
 const random = rng(879),
   r = (a, b) => a + (b - a) * random()
-function surface(kind, scale, rough, bump) {
+function surface(kind, scale, rough, bump, contact) {
   const n = 1024,
     c = document.createElement('canvas')
   c.width = c.height = n
@@ -36,7 +39,7 @@ function surface(kind, scale, rough, bump) {
     tar = kind === 0
   for (let i = 0; i < heights.length; i++) {
     const f = heights[i],
-      v = tar ? 94 + f * 91 : grass ? 87 + f * 78 : 134 + f * 68
+      v = tar ? 96 + f * 68 : grass ? 87 + f * 78 : 134 + f * 84
     im.data.set([v, v * (grass ? 0.865 : 1), v * (grass ? 0.49 : 0.96), 255], i * 4)
   }
   ctx.putImageData(im, 0, 0)
@@ -102,15 +105,30 @@ function surface(kind, scale, rough, bump) {
         .mul(tar ? 1.45 : 0.61)
         .add(1.01),
     )
-    if (tar) m.roughnessNode = grain.mul(-0.58).add(0.778).clamp(0.39, 0.88)
+    pavement(m, tar, map, shade, grain)
+  } else {
+    m = new T.MeshStandardNodeMaterial({ roughness: 0.93, bumpMap: relief, bumpScale: 0.015 })
+    const p = positionWorld.xz
+    const fine = texture(map, p.mul(0.481)).rgb
+    const clumps = texture(map, p.mul(0.031)).g
+    const blades = texture(map, p.mul(0.177)).r
+    const dry = smoothstep(0.048, 0.17, clumps.mul(0.63).add(blades.mul(0.37)))
+    const khaki = mix(vec3(0.56, 0.65, 0.5), vec3(1.38, 1.21, 1.15), dry)
+    m.colorNode = fine
+      .mul(khaki)
+      .mul(vec3(1.24, 1.23, 1.57))
+      .mul(blades.mul(0.84).add(0.92))
   }
+  m.colorNode = m.colorNode.mul(contact)
+
   m.userData.scale = scale
   return m
 }
 export function ground() {
-  const asphalt = surface(0, 6.8, 0.71, 0.034),
-    lawn = surface(1, 4, 0.97, 0.058),
-    cement = surface(2, 3, 0.86, 0.017),
+  const contact = contactAtlas(solids)
+  const asphalt = surface(0, 6.8, 0.71, 0.034, contact),
+    lawn = surface(1, 4, 0.97, 0.058, contact),
+    cement = surface(2, 3, 0.86, 0.017, contact),
     joint = mat(0x51493b),
     g = new T.Group()
   scene.add(g)
@@ -160,39 +178,84 @@ export function ground() {
   tarPatch.side = T.DoubleSide
   mesh(seam, tarPatch, 0, 0, 0, g).castShadow = false
   for (const side of [-1, 1]) {
-    slab(side * 6.8, -25, 1.42, 185, 0.098, joint)
+    if (side === 1) slab(side * 6.8, -25, 1.42, 185, 0.098, joint)
+    else {
+      slab(-6.8, -73.25, 1.42, 88.5, 0.098, joint)
+      slab(-6.8, 22.25, 1.42, 90.5, 0.098, joint)
+      slab(-9.14, -26, 9.68, 10.5, 0.002, asphalt)
+    }
 
-    slab(side * 4.24, -25, 0.24, 185, 0.003, cement)
-    slab(side * 4.11, -25, 0.021, 185, 0.003, tarPatch)
+    // Continuous cast-in-place gutter with flared curb returns and dropped approaches.
+    const v = [],
+      indices = [],
+      tex = []
+    const path = [4.103, 4.117, 4.164, 4.28, 4.331, 4.362, 4.38, 4.412, 4.51, 4.584, 4.606]
+    const h = [0.001, 0.002, 0.004, 0.003, 0.011, 0.049, 0.079, 0.102, 0.107, 0.103, 0.087]
+    const rows = 1800
+    for (let step = 0; step <= rows; step++) {
+      const z = -115 + step * 0.1
+      const off = Math.abs(((z + 9 + 106 - (side === 1 ? 0 : 8) + 180) % 18) - 9)
+      const opening = side === 1 ? Math.min(off, Math.abs(z + 4.6) - 0.45) : off
+      const curb = T.MathUtils.smoothstep(opening, 2.62, 3.43)
+      const mouth = side < 0 ? Math.abs(z + 26) : 100
+      const flare = mouth < 5.2 ? 2.2 - Math.sqrt(Math.max(0, 2.2 ** 2 - (5.2 - mouth) ** 2)) : 0
+      const wiggle = 0.012 * Math.sin(z * 3.4) + r(-0.007, 0.007)
+      const joint = step % 30 === 0 ? 0.009 : 0
+      for (let k = 0; k < path.length; k++) {
+        const x = side * (path[k] + wiggle + flare)
+        const y = 0.003 + (h[k] - 0.002) * (0.308 + 0.692 * curb) + r(-0.0016, 0.0016) - (k > 4 ? joint : 0)
+        const a = v.length / 3,
+          b = a - path.length
+        v.push(x, y, z)
+        tex.push((x + y) / 3, z / 3)
+        if (step > 0 && k > 0 && mouth >= 3 && (side === 1 || Math.abs(z - 0.1 + 26) >= 3))
+          indices.push(...(side === 1 ? [b - 1, a - 1, a, b - 1, a, b] : [b - 1, a, a - 1, b - 1, b, a]))
+      }
+    }
+    const curbGeo = new T.BufferGeometry()
+    curbGeo.setAttribute('position', new T.Float32BufferAttribute(v, 3))
+    curbGeo.setAttribute('uv', new T.Float32BufferAttribute(tex, 2))
+    curbGeo.setIndex(indices)
+    curbGeo.computeVertexNormals()
+    mesh(curbGeo, cement, 0, 0, 0, g)
     for (let z = -106 + (side === 1 ? 0 : 8); z < 58; z += 18) {
       slab(side * 24, z, 20, 18, 0.105, lawn)
       for (let i = -9; i < 9; i++) {
         const mid = z + i + 0.5,
           apron = side === 1 && mid > -8 && mid < -1,
           drive = Math.abs(i + 0.5) < 3 || apron
-        slab(side * 4.48, mid, 0.236, 0.992, drive ? 0.016 : 0.101, cement)
+
         if (apron) {
-          const entry = box(side * 5.35, 0.008, mid, 1.51, 0.11, 0.999, cement, g)
-          entry.rotation.z = 0.061 * side
+          const entry = box(side * 5.35, 0.022, mid, 1.51, 0.11, 1, cement, g)
+          entry.rotation.z = 0.05 * side
         }
-        if (!drive) slab(side * 5.35, mid, 1.5, 1, 0.106, lawn)
+        if (!drive) slab(side * 5.35, mid, 1.55, 1, 0.098, lawn)
       }
       for (let i = -6; i < 6; i++) {
         if (i >= -2 && i < 2) continue
-        slab(side * 6.8, z + i * 1.5 + 0.75, 1.4, 1.485, r(0.108, 0.115), cement)
+        slab(side * 6.8, z + i * 1.5 + 0.75, 1.4, 1.487, r(0.108, 0.115), cement)
       }
       for (const sign of [-1, 1]) {
         slab(side * 10.75, z + sign * 6, 6.5, 6, 0.103, lawn)
-        let ramp = box(side * 5.35, 0.008, z + sign * 1.5, 1.51, 0.11, 2.99, cement, g)
-        ramp.rotation.z = 0.061 * side
+        if (side < 0 && z === -26) continue
+        let ramp = box(side * 5.35, 0.022, z + sign * 1.5, 1.51, 0.11, 2.99, cement, g)
+        ramp.rotation.z = 0.05 * side
         for (let i = 0; i < 4; i++)
           slab(side * (7.085 + i * 1.97), z + sign * 1.5, 1.961, 2.988, 0.112, cement)
       }
     }
   }
-  // Two concrete panels join the walk at the near cut in the curb.
+  // Three concrete panels join the walk at the near cut in the curb.
   for (let i = 0; i < 3; i++) slab(10.75, -6.65 + 2.18 * i, 6.5, 2.17, 0.112, cement)
-  slab(0, -93.2, 7.2, 9, 0.12, cement)
+  slab(5.15, -93.2, 7.2, 9, 0.12, cement)
+  // Back the expansion slots so their bottoms never expose the void.
+  for (const sx of [-1, 1]) {
+    if (sx === 1) slab(10.75, -4.48, 6.5, 6.56, 0.108, joint)
+    for (let z = -106 + (sx === 1 ? 0 : 8); z < 58; z += 18) {
+      if (sx === -1 && z === -26) continue
+      slab(sx * 10.1, z, 7.91, 6, 0.103, joint)
+    }
+  }
   batch(g)
   // Shallow left bend beyond the first approach.
   for (const obj of g.children) {
@@ -200,9 +263,22 @@ export function ground() {
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i) + obj.position.x,
         z = p.getZ(i) + obj.position.z
+      if (x < -4.3 && x > -6.12 && Math.abs(z + 26) < 5.21 && obj.material === lawn) {
+        const f = Math.max(0, 5.2 - Math.abs(z + 26))
+        const q = Math.sqrt(Math.max(0, 2.2 ** 2 - f * f))
+        p.setX(i, p.getX(i) - (2.2 - q) * T.MathUtils.smoothstep(x, -6.11, -4.7))
+      }
+      if (x > 4.08 && x < 6.15 && z >= -11 && z <= 7) {
+        const shift = vergeOffset(z)
+        p.setX(i, p.getX(i) - shift * (1 - T.MathUtils.smoothstep(x, 4.55, 6.12)))
+        if (obj.material === lawn && z > -9 && z <= -8 && x < 6.11) {
+          const fall = T.MathUtils.smoothstep(z, -9, -8) * (1 - T.MathUtils.smoothstep(x, 4.57, 6.12))
+          p.setY(i, p.getY(i) - 0.078 * fall)
+        }
+      }
       if (x > 3.9 && x < 6.11 && z < -12) {
-        const taper = T.MathUtils.smoothstep(-z, 12, 29) * (1 - T.MathUtils.smoothstep(-z, 32, 51))
-        p.setX(i, p.getX(i) - 0.87 * taper * (x > 4.66 ? 0 : 1))
+        const taper = vergeOffset(z)
+        p.setX(i, p.getX(i) - taper * (1 - T.MathUtils.smoothstep(x, 4.66, 6.08)))
       }
     }
   }
@@ -221,8 +297,9 @@ export function ground() {
       l = r(0.01, 0.053),
       u = Math.sin(t) * l,
       v = Math.cos(t) * l
-    if (x > 3.8 && x < 5.5 && z < -12)
-      x -= 0.87 * T.MathUtils.smoothstep(-z, 12, 29) * (1 - T.MathUtils.smoothstep(-z, 32, 51))
+    if (x > 3.8 && x < 6.12) x -= vergeOffset(z) * (1 - T.MathUtils.smoothstep(x, 4.66, 6.08))
+    if (x < 0 && Math.abs(z + 26) < 4 && Math.abs(x) > 4.15) continue
+    if (y > 0.1 && groundLevel(x, z) < 0.088) continue
     if (
       y > 0.1 &&
       Math.abs(x) < 6.1 &&
@@ -237,27 +314,59 @@ export function ground() {
     tri(a, b, c, 0.94)
     tri(a, b, d, 0.59)
   }
-  for (let i = 0; i < 120000; i++) {
+  const firstBlade = p.length / 3
+  const blade = rng(41304)
+  for (let i = 0; i < 298000; i++) {
     let s = random() < 0.5 ? -1 : 1,
       x = r(4.61, 13),
       z = r(-42, 17)
     if (
       (s === 1 && z > -8 && z < -1) ||
+      (s < 0 && Math.abs(z + 26) < 4.3) ||
       (x > 6.1 && x < 7.5) ||
       Math.abs(((z + 106 - (s === 1 ? 0 : 8) + 9) % 18) - 9) < 3
     )
       continue
+    if (s > 0 && x < 6.1) x -= vergeOffset(z) * (1 - T.MathUtils.smoothstep(x, 4.66, 6.08))
     x *= s
-    col.set([0x978044, 0xa48b58, 0x706328, 0x978653][i % 4])
+    col.set([0x836d43, 0xa49063, 0x6f6537, 0x938556][i % 4])
+    const root = x > 0 && z >= -9 && z <= -8 ? Math.min(0.097, groundLevel(x, z)) : 0.097
+    const dx = r(-0.032, 0.034),
+      dz = r(-0.03, 0.03)
+    const size = 0.006 + 0.006 * blade()
+    const mag = Math.hypot(dx, dz) || 1
+    const wx = (size * dz) / mag,
+      wz = (-size * dx) / mag
     tri(
-      [x, 0.097, z],
-      [x + 0.013, 0.097, z + 0.009],
-      [x + r(-0.027, 0.028), r(0.116, 0.143), z + r(-0.02, 0.02)],
-      1,
+      [x - wx, root, z - wz],
+      [x + wx, root, z + wz],
+      [x + dx, root + r(0.014, 0.044), z + dz],
+      0.92 + 0.31 * blade(),
     )
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(p, 3))
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  mesh(geo, mat(0xffffff, 1, 0, { vertexColors: true, side: T.DoubleSide }), 0, 0, 0).castShadow = false
+  // A bent blade scatters light through both sides. Use a shared clump
+  // normal at its root, relaxing it toward the blade normal at the tip.
+  geo.computeVertexNormals()
+  const normals = geo.attributes.normal
+  for (let i = 0; i < normals.count; i += 3) {
+    const nx = normals.getX(i),
+      ny = normals.getY(i),
+      nz = normals.getZ(i)
+    // Match the normal to the visible face even on leaning blades.
+    const sign = ny < 0 ? -1 : 1
+    for (let j = 0; j < 3; j++)
+      normals.setXYZ(
+        i + j,
+        nx * sign,
+        Math.abs(ny) + (i >= firstBlade ? (j === 2 ? 0.69 : 1.36) : 0.42),
+        nz * sign,
+      )
+  }
+  geo.normalizeNormals()
+  const litter = new T.MeshStandardNodeMaterial({ roughness: 1, vertexColors: true, side: T.DoubleSide })
+  litter.normalNode = normalViewGeometry
+  mesh(geo, litter, 0, 0, 0).castShadow = false
 }
