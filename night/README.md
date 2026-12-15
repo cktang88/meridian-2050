@@ -1,0 +1,51 @@
+# Night Walk
+
+A first-person reconstruction of the two night street photographs. The camera starts on the road behind the silver sedan. There is no photographic backdrop. The cars, homes, street furniture, trees, pavement and lighting are generated locally.
+
+[Wide render](review/wide.jpg) · [Tight render](review/tight.jpg)
+
+## Explore
+
+Use a current hardware-accelerated desktop browser. For local development with Node 22.12 or later, run the following commands from this directory.
+
+```sh
+npm ci
+npm run dev
+```
+
+Visit http://localhost:3000/. To make a self-contained copy, run `npm run build` and open `dist/Night-Walk.html` in a browser. The build also creates a normal static site in `dist`. No remote models, images, fonts or audio are required.
+
+| Input | Action |
+| --- | --- |
+| Drag or arrow keys | Look around |
+| Double-click, Esc | Lock or release the pointer |
+| W A S D | Walk |
+| Shift, C | Walk faster or crouch while held |
+| Wheel | Change the focal length |
+| 1, 2 | Return to the wide and tight photo views |
+| 3–6 | Visit the driveway, reverse angle, distant lamps and opposite side |
+| M | Toggle synthesized wind and positional electrical hum |
+| F | Toggle fullscreen |
+| Touch | Drag on the left to move and on the right to look |
+
+The two framing presets are calibrated for a 4:3 viewport. Other shapes retain vertical framing. The exterior walk area runs 112 metres along the block. Buildings are closed, and parked vehicles are stationary. Trees and extra buildings beyond the walking boundary complete distant sightlines.
+
+## Render and inspect
+
+Three.js uses WebGPU with a WebGL 2 fallback. Add `?gl` to force the fallback. TSL shades the sky and pavement, then combines a normal and material pass with screen-space reflections, ground-truth ambient occlusion, bloom, ACES tone mapping, FXAA and fine grain. Nearby lights use cached shadow maps. Reflection rays are limited to visible surfaces and a procedural environment supplies off-screen radiance. Street and porch lights are prioritized around the camera to limit shader cost. Lighting can change at the edge of a light's range. Interactive resolution adapts to frame time.
+
+The terrain, vehicle and planting modules use metre-scale coordinates. Positive Y is up. The primary camera faces approximately down negative Z. `reference/landmarks.json` stores hand-traced positions in the two 1280 × 960 reference frames, with the origin at top left. Only these measurements are stored. Dimensions, occluded surfaces, distances and the street beyond the photographed area are estimated.
+
+Run the control tests and capture the production build with Playwright.
+
+```sh
+npm test
+npm run build
+npx playwright install chromium --only-shell
+FILE=1 W=1280 npm run check -- 1 2 3 4 5 6
+FILE=1 GL=1 W=3840 npm run check -- 1
+```
+
+The commands use POSIX environment variable syntax. Still mode fixes the cloud clock and disables adaptive pixel scaling. The renderer writes PNGs in `frames/`. The software adapter may take several minutes per high-resolution frame. Set `CHROME` to use an existing Chromium executable. Without `FILE=1`, start the development server first.
+
+To draw the traced edges and lamp centers over the two generated frames, install Pillow and run `python reference/trace.py frames/1.png frames/2.png`. This adds separate *.trace.png files. Cyan marks outlines and orange circles locate lights.

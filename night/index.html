@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <link rel="icon" href="data:," />
+    <title>Meridian · Night Walk</title>
+    <style>
+      body {
+        margin: 0;
+        background: #070912;
+        overflow: hidden;
+        touch-action: none;
+      }
+      canvas {
+        display: block;
+        cursor: grab;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      progress {
+        position: fixed;
+        left: 42%;
+        top: 50%;
+        width: 16%;
+        height: 2px;
+        accent-color: #ffe7c0;
+      }
+    </style>
+  </head>
+  <body>
+    <progress aria-label="Preparing the street"></progress>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
