@@ -6,17 +6,17 @@
 <meta name="theme-color" content="#060f13">
 <link rel="icon" type="image/svg+xml" href="./assets/mark-D_foTkgG.svg">
 <title>Meridian / 2050</title>
-  <script type="module" crossorigin src="./assets/index-DAywQuha.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CKuSa5ZE.css">
+  <script type="module" crossorigin src="./assets/index-B-4YQzKE.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-C2ihrCm6.css">
 </head>
 <body>
-<canvas id="view" aria-label="Rainy transit plaza in the year 2050. WASD to move. Drag to look around."></canvas>
+<canvas id="view" aria-label="Rainy transit plaza in the year 2050. Click for mouse look. WASD to walk. Escape releases the mouse."></canvas>
 <div id="shade"></div>
 <header>
   <div class="brand"><img src="data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2042%2032'%20fill='%23e6fffa'%3e%3cpath%20d='M0%2029%2013%203h7L7%2029zm11%200L24%203h7L18%2029zm11%200%2010.5-21L42%2029h-7L32%2022l-3%207z'/%3e%3c/svg%3e" alt="" width="36">MERIDIAN <span>2050</span></div>
   <div class="tools">
     <time>23:47:00</time>
-    <button class="circle" id="walk" aria-pressed="false" aria-label="Walk through the plaza" title="Walk through the plaza (G)">
+    <button class="circle" id="walk" aria-pressed="false" aria-label="Start guided tour" title="Start guided tour (G)">
       <svg viewBox="0 0 24 24"><circle cx="14.7" cy="4.1" r="1.9"/><path d="m5 12 2-3 5-2 4 4 4 1M12 7l-2 7 5 3 1 5M10 14l-2 5-4 2"/></svg>
     </button>
     <button class="circle" id="audio" aria-label="Enable sound" title="Enable sound" aria-pressed="false">
@@ -32,7 +32,14 @@
   <span><strong>Civic AI</strong><small>CONNECTED</small></span>
   <svg class="leader" viewBox="0 0 88 38"><path d="M0 1h52l33 33"/><circle cx="85" cy="34" r="2.4"/></svg>
 </button>
-<div id="load" role="status">Loading Relay Plaza</div>
+<div id="load">
+  <div class="loading-title">Relay Plaza <span id="percent" aria-hidden="true">0%</span></div>
+  <progress max="100" value="0" aria-label="Loading Relay Plaza"></progress>
+  <div id="stage" role="status">Starting Meridian</div>
+</div>
+<output hidden id="exposure"></output>
+<div id="enter" hidden><span class="desktop">Click to look around &nbsp; · &nbsp; WASD to walk &nbsp; · &nbsp; Esc to release &nbsp; · &nbsp; C for lenses</span><span class="mobile">Left thumb to walk &nbsp; · &nbsp; Swipe to look</span></div>
+<div id="stick" hidden aria-label="Walk" role="group"><span></span></div>
 <footer>
   <div class="location">
     <div class="above"><span class="index">01</span><b></b>04</div>
@@ -53,7 +60,7 @@
  <div class="top"><small>MERIDIAN &nbsp; / &nbsp; 2050</small><button class="circle" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
  <h2></h2><p id="story"></p><p id="detail"></p>
  <button id="act"></button>
- <div class="hint">Drag to look around · Scroll to zoom<br>WASD &nbsp; Move &nbsp;&nbsp; G &nbsp; Guided walk &nbsp;&nbsp; ← → &nbsp; Viewpoint &nbsp;&nbsp; 1 2 3 &nbsp; Reality layer &nbsp;&nbsp; H &nbsp; Hide UI<br><a href="./NOTICE.md">Credits</a></div>
+ <div class="hint">Click for mouse look · Esc releases the cursor · Scroll to zoom<br>Right-click the ground or tap to walk there. On touch, steer with the left thumb and look with the right.<br>WASD &nbsp; Move &nbsp;&nbsp; Shift &nbsp; Run &nbsp;&nbsp; G &nbsp; Guided walk &nbsp;&nbsp; ← → &nbsp; Viewpoint &nbsp;&nbsp; 1 2 3 &nbsp; Reality layer &nbsp;&nbsp; H &nbsp; Hide UI<br><a href="./NOTICE.md">Credits</a></div>
 </dialog>
 <dialog id="trip">
  <div class="top"><small>CIVIC AI &nbsp; / &nbsp; WAYFINDING</small><button class="circle" id="dismiss" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>

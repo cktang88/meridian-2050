@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1"><title>Meridian · Camera review</title>
+  <style>
+  nav{display:flex;gap:1.5em;flex-wrap:wrap;font-size:14px;margin-bottom:18px}a{color:#b2dcdf;text-underline-offset:4px}strong{color:#ffc576}
+  body{background:#111516;color:#dedcd8;margin:3vw;font:16px/1.5 system-ui}
+  h1,h2{font-weight:510;letter-spacing:-.02em;margin:0}h2{text-transform:capitalize;margin-bottom:9px}
+  p,small{color:#aeb8b8}small{font:14px monospace;margin-left:9px;text-transform:none}
+  main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(560px,100%),1fr));gap:3vw;margin-top:28px}
+  .camera{position:relative;--split:50%;overflow:hidden}
+  img,.reference,input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+  .reference{background-image:url(target.png);background-size:200% 200%;clip-path:inset(0 0 0 var(--split))}
+  select{border:1px solid #698180;padding:7px;border-radius:5px;background:#1b2628;color:white;font-size:1rem}
+  .previous .reference{background-image:url(previous.jpg)}.previous table{display:none}
+  i{position:absolute;left:var(--split);height:100%;border-left:1px solid white;box-shadow:0 0 7px #000}
+  input{opacity:0;cursor:ew-resize}.camera:focus-within{outline:2px solid #ffc576}
+  table{width:100%;font:14px/1.65 monospace;text-align:right;border-collapse:collapse;margin-top:8px}
+  th{font-weight:normal;color:#aeb8b8}th:first-child{text-align:left}td{width:18%}tr{border-bottom:1px solid #283132}
+  </style><nav><a href="../../">Explore the plaza</a><a href="../">City archive</a><strong>Shopfronts</strong><a href="../people/">People</a></nav><h1>Meridian · Shopfronts <small>WebGL 2 · 900 × 540</small></h1>
+  <p>Drag the divider to reveal the engine on the left or the reference on the right. Use Tab and the arrow keys for fine adjustments.</p>
+  <main><section>
+      <h2>exchange <small>20 mm · 3 s</small></h2>
+      <div class="camera" style="aspect-ratio:900/540">
+        <img src="exchange.jpg" alt="Engine capture of exchange">
+        <div class="reference" style="background-position:0% 0%"></div>
+        <i></i><input aria-label="Reveal more of the exchange render" type="range" min="0" max="100" value="50">
+      </div>
+      <table><thead><tr><th></th><th>Engine</th><th>Target</th></tr></thead><tbody>
+        <tr><th>Mean luma</th><td>0.217</td><td>0.314</td></tr><tr><th>Deep shadows</th><td>0.160</td><td>0.071</td></tr>
+        <tr><th>Bright highlights</th><td>0.000</td><td>0.002</td></tr><tr><th>Local contrast</th><td>0.022</td><td>0.047</td></tr>
+      </tbody></table>
+    </section><section>
+      <h2>yiu <small>22 mm · 3 s</small></h2>
+      <div class="camera" style="aspect-ratio:900/540">
+        <img src="yiu.jpg" alt="Engine capture of yiu">
+        <div class="reference" style="background-position:100% 0%"></div>
+        <i></i><input aria-label="Reveal more of the yiu render" type="range" min="0" max="100" value="50">
+      </div>
+      <table><thead><tr><th></th><th>Engine</th><th>Target</th></tr></thead><tbody>
+        <tr><th>Mean luma</th><td>0.205</td><td>0.237</td></tr><tr><th>Deep shadows</th><td>0.198</td><td>0.092</td></tr>
+        <tr><th>Bright highlights</th><td>0.001</td><td>0.001</td></tr><tr><th>Local contrast</th><td>0.022</td><td>0.049</td></tr>
+      </tbody></table>
+    </section><section>
+      <h2>clinic <small>21 mm · 3 s</small></h2>
+      <div class="camera" style="aspect-ratio:900/540">
+        <img src="clinic.jpg" alt="Engine capture of clinic">
+        <div class="reference" style="background-position:0% 100%"></div>
+        <i></i><input aria-label="Reveal more of the clinic render" type="range" min="0" max="100" value="50">
+      </div>
+      <table><thead><tr><th></th><th>Engine</th><th>Target</th></tr></thead><tbody>
+        <tr><th>Mean luma</th><td>0.224</td><td>0.319</td></tr><tr><th>Deep shadows</th><td>0.141</td><td>0.065</td></tr>
+        <tr><th>Bright highlights</th><td>0.002</td><td>0.003</td></tr><tr><th>Local contrast</th><td>0.020</td><td>0.040</td></tr>
+      </tbody></table>
+    </section><section>
+      <h2>grocer <small>20 mm · 3 s</small></h2>
+      <div class="camera" style="aspect-ratio:900/540">
+        <img src="grocer.jpg" alt="Engine capture of grocer">
+        <div class="reference" style="background-position:100% 100%"></div>
+        <i></i><input aria-label="Reveal more of the grocer render" type="range" min="0" max="100" value="50">
+      </div>
+      <table><thead><tr><th></th><th>Engine</th><th>Target</th></tr></thead><tbody>
+        <tr><th>Mean luma</th><td>0.300</td><td>0.363</td></tr><tr><th>Deep shadows</th><td>0.066</td><td>0.057</td></tr>
+        <tr><th>Bright highlights</th><td>0.002</td><td>0.002</td></tr><tr><th>Local contrast</th><td>0.023</td><td>0.054</td></tr>
+      </tbody></table>
+    </section></main><script>
+  const option=document.querySelector('select')
+  if(option)option.onchange=()=>document.body.classList.toggle('previous',option.selectedIndex===1)
+  for(const s of document.querySelectorAll('input'))s.oninput=()=>s.parentElement.style.setProperty('--split',s.value+'%')</script></html>

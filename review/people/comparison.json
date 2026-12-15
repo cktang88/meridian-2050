@@ -1,0 +1,62 @@
+[
+  {
+    "shot": "chef",
+    "render": {
+      "dark": 0.0157,
+      "hot": 0,
+      "mean": 0.4795,
+      "localContrast": 0.0121
+    },
+    "target": {
+      "dark": 0.0255,
+      "hot": 0,
+      "mean": 0.3951,
+      "localContrast": 0.0177
+    }
+  },
+  {
+    "shot": "courier",
+    "render": {
+      "dark": 0.1025,
+      "hot": 0.0009,
+      "mean": 0.1993,
+      "localContrast": 0.0187
+    },
+    "target": {
+      "dark": 0.1543,
+      "hot": 0.0051,
+      "mean": 0.201,
+      "localContrast": 0.0292
+    }
+  },
+  {
+    "shot": "commuter",
+    "render": {
+      "dark": 0.2462,
+      "hot": 0.0059,
+      "mean": 0.1849,
+      "localContrast": 0.0095
+    },
+    "target": {
+      "dark": 0.3147,
+      "hot": 0,
+      "mean": 0.1383,
+      "localContrast": 0.0199
+    }
+  },
+  {
+    "shot": "plaza",
+    "render": {
+      "dark": 0.0843,
+      "hot": 0.0008,
+      "mean": 0.2663,
+      "localContrast": 0.0348
+    },
+    "target": {
+      "dark": 0.0865,
+      "hot": 0.0025,
+      "mean": 0.2727,
+      "localContrast": 0.0511
+    }
+  }
+]

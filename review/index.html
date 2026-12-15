@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1"><title>Meridian · Camera review</title>
   <style>
+  nav{display:flex;gap:1.5em;flex-wrap:wrap;font-size:14px;margin-bottom:18px}a{color:#b2dcdf;text-underline-offset:4px}strong{color:#ffc576}
   body{background:#111516;color:#dedcd8;margin:3vw;font:16px/1.5 system-ui}
   h1,h2{font-weight:510;letter-spacing:-.02em;margin:0}h2{text-transform:capitalize;margin-bottom:9px}
   p,small{color:#aeb8b8}small{font:14px monospace;margin-left:9px;text-transform:none}
@@ -8,12 +9,14 @@
   .camera{position:relative;--split:50%;overflow:hidden}
   img,.reference,input{position:absolute;inset:0;width:100%;height:100%;margin:0}
   .reference{background-image:url(target.png);background-size:200% 200%;clip-path:inset(0 0 0 var(--split))}
+  select{border:1px solid #698180;padding:7px;border-radius:5px;background:#1b2628;color:white;font-size:1rem}
+  .previous .reference{background-image:url(previous.jpg)}.previous table{display:none}
   i{position:absolute;left:var(--split);height:100%;border-left:1px solid white;box-shadow:0 0 7px #000}
   input{opacity:0;cursor:ew-resize}.camera:focus-within{outline:2px solid #ffc576}
   table{width:100%;font:14px/1.65 monospace;text-align:right;border-collapse:collapse;margin-top:8px}
   th{font-weight:normal;color:#aeb8b8}th:first-child{text-align:left}td{width:18%}tr{border-bottom:1px solid #283132}
-  </style><h1>Meridian <small>WebGPU · 900 × 540</small></h1>
-  <p>Drag across each view to compare the engine on the left with the generated target on the right. Use Tab and the arrow keys for fine adjustments.</p>
+  </style><nav><a href="./../">Explore the plaza</a><strong>City archive</strong><a href="./shops/">Shopfronts</a><a href="./people/">People</a></nav><h1>Meridian · City archive <small>WebGPU · 900 × 540</small></h1>
+  <p>Drag the divider to reveal the engine on the left or the reference on the right. Use Tab and the arrow keys for fine adjustments.</p>
   <main><section>
       <h2>plaza <small>18.4 mm · 0 s</small></h2>
       <div class="camera" style="aspect-ratio:900/540">
@@ -58,4 +61,7 @@
         <tr><th>Mean luma</th><td>0.188</td><td>0.237</td></tr><tr><th>Deep shadows</th><td>0.124</td><td>0.067</td></tr>
         <tr><th>Bright highlights</th><td>0.000</td><td>0.002</td></tr><tr><th>Local contrast</th><td>0.028</td><td>0.046</td></tr>
       </tbody></table>
-    </section></main><script>for(const s of document.querySelectorAll('input'))s.oninput=()=>s.parentElement.style.setProperty('--split',s.value+'%')</script></html>
+    </section></main><script>
+  const option=document.querySelector('select')
+  if(option)option.onchange=()=>document.body.classList.toggle('previous',option.selectedIndex===1)
+  for(const s of document.querySelectorAll('input'))s.oninput=()=>s.parentElement.style.setProperty('--split',s.value+'%')</script></html>
