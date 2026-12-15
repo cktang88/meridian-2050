@@ -1,42 +1,107 @@
 #include "harbour.hpp"
 #include "titles.hpp"
-#include "coda.hpp"
-#include "battle.hpp"
 #include "lenses.hpp"
 #include "capital.hpp"
 #include "prelude.hpp"
+#include "doors.hpp"
+#include "quiet.hpp"
+#include "threshold.hpp"
+#include "tempest.hpp"
+#include "column.hpp"
+#include "dawn.hpp"
+#include "collapse.hpp"
+#include "flight.hpp"
+#include "battle.hpp"
+#include "insert.hpp"
+#include "line.hpp"
+#include "register.hpp"
+#include "return.hpp"
+#include "struggle.hpp"
+#include "decision.hpp"
+#include "coda.hpp"
+// Reels above 300 seconds are memory scenes. finish.py interleaves them
+// with the continuous action at delivery time. These clocks are independent.
 void story(float time) {
     using namespace press;
     t = time;
     model = M(1);
-    faces.clear();
+    press::reset();
     clouds.clear();
-    flash = 0;
+    flash = aperture = shutter = etch = 0;
+    focus = -1;
+    glare = 1;
+    dusk =
+        .90f * ramp((t - 33) / 11) * ramp((64 - t) / 6) + .42f * ramp((t - 65) / 13) * ramp((219 - t) / 16);
     solar = {0, 0, -1};
-    if (t < 0)
-        port::prelude((t + 5) / 5);
-    else if (t < 7)
-        port::panorama(t / 7, 0);
-    else if (t < 12)
-        port::market((t - 7) / 5);
-    else if (t < 17)
-        port::panorama((t - 12) / 5, 1);
-    else if (t < 23)
-        port::fleet((t - 17) / 6);
-    else if (t < 25.3f)
-        port::bell((t - 23) / 4);
-    else if (t < 27)
-        port::alarm((t - 25.3f) / 1.7f);
-    else if (t < 67)
-        battle::stage(t);
-    else if (t < 70.4f)
-        port::gift((t - 67) / 3.4f);
-    else if (t < 73)
-        port::panorama((t - 70.4f) / 2.6f, 2);
-    render();
-    ocean::finish();
-    expose();
-    if (!getenv("CLEAN"))
+    extras::childEmotion = extras::motherEmotion = {};
+    if (t >= 495 && t < 503)
+        battle::discover(t - 495);
+    else if (t >= 525 && t < 541)
+        home::meeting(t - 525);
+    else if (t >= 316 && t < 324)
+        ledger::insert(16, t - 316);
+    else if (t >= 350 && t < 356)
+        ledger::insert(50, t - 350);
+    else if (t >= 552 && t < 556)
+        ledger::insert(232, t - 552);
+    else if (t >= 408 && t < 414)
+        counterfoil::pocket(t - 408);
+    else if (t < 26)
+        dawn::day(t);
+    else if (t < 32)
+        quiet::cut(t);
+    else if (t < 44)
+        dawn::omen(t);
+    else if (t < 58)
+        tempest::cut(t);
+    else if (t < 62)
+        dawn::alarm(t);
+    else if (t < 69.5 || t >= 82 && t < 89)
+        flight::flee(t);
+    else if (t >= 93 && t < 96.5)
+        flight::divide(t);
+    else if (t >= 69.5 && t < 74)
+        collapse::cut(t);
+    else if (t >= 74 && t < 82 || t >= 119 && t < 123 || t >= 126 && t < 130)
+        column::cut(t);
+    else if (t >= 89 && t < 93 || t >= 96.5 && t < 99 || t >= 210 && t < 215)
+        threshold::cut(t);
+    else if (t >= 99 && t < 108 || t >= 218 && t < 225)
+        quiet::cut(t);
+    else if (t >= 108 && t < 112)
+        battle::watch(t);
+    else if (t >= 112 && t < 119)
+        battle::parade(t);
+    else if (t >= 123 && t < 126)
+        battle::breath();
+    else if (t >= 130 && t < 145)
+        battle::queue(t);
+    else if (t >= 145 && t < 155)
+        battle::answer();
+    else if (t >= 155 && t < 166)
+        battle::crash();
+    else if (t >= 166 && t < 177)
+        battle::stagger();
+    else if (t >= 177 && t < 195)
+        battle::cross();
+    else if (t >= 195 && t < 201)
+        battle::silence();
+    else if (t >= 201 && t < 210)
+        battle::ebb();
+    else if (t >= 215 && t < 218)
+        coda::passage(t - 215);
+    else if (t >= 225 && t < 232)
+        coda::breakfast(t - 225);
+    else if (t >= 232 && t < 236)
+        port::panorama((t - 232) / 4, 2);
+    t = time;
+    if (t < 236 || t >= 300) {
+        render();
+        ocean::finish();
+        expose();
+    } else
+        std::fill(output.begin(), output.end(), 0);
+    if (t < 300 && !getenv("CLEAN"))
         titles::draw(output.data(), W, H, t);
 }
 int main(int argc, char **argv) {

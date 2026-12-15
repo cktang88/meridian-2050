@@ -1,30 +1,30 @@
 # The Sun Gate · story edit
 
-**What will the child do with the fruit?**
+**Spoilers for the director’s cut.** Read this after the [film](https://cktang88.github.io/meridian-2050/sun-gate/). The [transcript](../public/sun-gate/story.html) contains only the words the audience sees.
 
-The first set of rendered frames made the military outcome clear. It left the family’s fate open. At 9 seconds, a mother offers a child a piece of fruit. At 66.5 a soldier lies in the square. By 71 the market is bustling again. The distant view could be yesterday’s city. One small act of care can tell us what survived.
+## What the child knows
 
-## Notes from the first cut
+A child in the market learned to write by copying her mother's name from a book. The city kept a list of children taken ashore when a British expedition failed to return for them in 1759. Her mother was a three-year-old called Anne Vale, number 27. The girl also knows how the family begins its mornings. Her mother gives her a pomegranate.
 
-These marks use the original 78-second timeline, before the new opening.
+The old book is still in use. The other copy, out at sea, has hardly been opened. That is the one impossibility the film asks the audience to accept. A night has passed on the ship while Asteria has lived through forty-six years. Only the viewer can compare the state of the two books.
 
-1. **Let the family hear the alarm.** At 9 seconds isolate the red fruit against a pale patch of cloth. At 25.4 leave the ringing bell for the same stall. The mother looks towards the sea and draws the child close. Carry the bell across the cut until the march begins at 27.
-2. **Give the commander a moment of doubt.** In the first pass the three contacts looked interchangeable. Keep the sound cues at 55, 56.5 and 58. On the second, let the crest sink below the other heads. Hold just long enough to wonder if it will return. By 62 the first red coats should be moving back, so the fall of the colours at 65 confirms a change we have seen.
-3. **Reverse the gesture.** From 67 to 70, return to the quieter stall. This time let the child offer the fruit. Give the recipient time to notice. Align the lifted fruit with the guardian’s gold orb across the cut to the harbour. The smallest person in the city now echoes its largest figure. Keep the title at 73.
+## What the two sides see
 
-**Playback test.** The stills show who is present. In motion, check that we can see the fruit change hands and that the pause on the second beat lasts long enough to register.
+Men land in a foreign city where they expect to find children. People hurry their children behind immense doors. The soldiers see concealment. The people on shore see an attempt to take their families away. Each response appears to confirm what the other fears. The reliefs on the shut gate form a perfect sun, even though the child whose eyes we follow is stranded outside it.
 
-## Final cut
+The first thing she loses is breakfast. The object she keeps is her mother's half of a brass tally. When the commander goes down, she crosses the open street. Her outstretched hand repeats the pose of the city's colossus, with the smallest piece of metal in the film. Now a British officer thinks he recognises Anne. The camera lets the two halves answer each other. The first man to open his hand is the one who wanted his child back.
 
-The aerial descent adds five seconds. The handoff lands at 14.5 seconds. At 30.3 seconds we cut to the child turning towards the sea and clutching the pomegranate. The bell continues over the cut. The commander recoils on the second blow, at 61.5 seconds. The redcoats start to withdraw before the colours hit the road. At 72 seconds the child offers the pomegranate to the kneeling commander. The two harp notes first heard in the market resolve into brass when the giant bronze hand returns at 75.4 seconds.
+## The delayed answer
 
-The dates are a deliberate piece of alternate history. A British expedition disappears in 1759 and makes landfall in 1805. The fleet has missed forty-six years. The city has had centuries to grow.
+The officer calls the girl by her mother's name. He lowers himself to the height of the child he remembers. A third hand interrupts him. For the first time in the film he has to look *up* to see his daughter. Anne is forty-nine. Her father is younger than she is.
 
-## Sources for the edit
+The girl offers the next morning's fruit to her grandfather. The book that taught her the first word now holds another one, *Home*. Some of the coats still visible on the paving when the armies withdrew will never be worn again.
 
-- [Walt Disney Animation on storyboarding](https://www.disneyanimation.com/process/story/) describes the role of expression, staging, composition and timing in the first drawings. We gave the child a second close-up so a viewer could follow the direction of the gaze.
+## Edit history
 
-- [Andrew Stanton’s TED talk](https://www.ted.com/talks/andrew_stanton_the_clues_to_a_great_story/transcript) connects audience investment with inference and uncertainty at 2:14, 7:08 and 9:48. Leave the audience a question the last shot can answer.
-- [Domee Shi on *Bao*](https://www.animationmagazine.net/2018/06/domee-shis-pixar-short-bao-satisfies-artistic-appetite/) describes her mother’s care through the work of making food. Watch whose hands hold the fruit.
-- [Alan Barillaro on *Piper*](https://www.indiewire.com/awards/industry/piper-pixar-oscar-short-video-1201779775/) describes using pantomime to explore a parent’s fear and a child’s independence. Let the child initiate the last action.
-- [Alyssa Maio on Walter Murch’s editing principles](https://www.studiobinder.com/blog/walter-murch-rule-of-six/) explains how a cut directs attention. Check where the eye lands on both sides of the last cut.
+1. **The first film.** The soldiers won the square and a girl thanked the commander with a gift. Taking the family out of that story did little to change what happened.
+2. **The four-minute assembly.** The crowd split the family, the doors shut, and the aftermath lasted longer. The family and the battle still had separate endings.
+3. **Two story rooms.** One proposal let a customer return to finish a purchase after the fighting. Another made the fleet a rescue expedition operating on a different clock. A third turned an unpaid municipal debt into a dispute over ownership of the quay. The last of these needed more explanation than the faces could carry.
+4. **The 288-second cut.** The second register gives the audience information that neither army has. The return to the market finishes the interrupted morning. The closing exchange now belongs to three people who were already connected before the first ship appeared.
+
+The [edit list](edit.txt) records the camera decisions, the [cue sheet](sound/README.md) records the second clock, and the [independent review](JURY.md) evaluates what survived on screen.

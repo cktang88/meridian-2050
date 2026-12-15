@@ -9,7 +9,7 @@ struct Probe {
     V n;
 };
 std::vector<Probe> grid;
-constexpr int step = 5;
+constexpr int step = 8;
 int columns, rows;
 V normalAt(int f) {
     auto &a = faces[f];
@@ -49,7 +49,7 @@ void gather() {
     columns = (W + step - 1) / step;
     rows = (H + step - 1) / step;
     grid.resize(columns * rows);
-    int samples = W >= 1200 ? 8 : 5;
+    int samples = W >= 1200 ? 6 : 4;
     for (int gy = 0; gy < rows; gy++)
         for (int gx = 0; gx < columns; gx++) {
             int x = gx * step, y = gy * step, k = y * W + x;

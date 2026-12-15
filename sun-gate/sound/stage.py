@@ -108,6 +108,16 @@ def play(k, ratio, d):
 music, drums, world, foley = [np.zeros((samples(end), 2), "f") for _ in range(4)]
 
 
+def set_duration(seconds):
+    """Choose an unshifted cut before recording any notes or location sound."""
+    global lead, end
+    lead = 0
+    end = seconds
+    for bus in [music, drums, world, foley]:
+        bus.resize((samples(seconds), 2), refcheck=False)
+        bus.fill(0)
+
+
 def lay(bus, t, y, g=1, p=0):
     start = samples(t + lead)
     i = max(0, -start)
@@ -134,6 +144,10 @@ seats = {
     "spv": -0.42,
     "hp": -0.38,
     "fl": 0.10,
+    "cl": 0.18,
+    "ob": -0.13,
+    "pizz": -0.28,
+    "mute": 0.31,
 }
 
 
@@ -143,12 +157,14 @@ def note(inst, t, n, d, v, pan=None, sw=0.25, bend=0.0, dark=0, soft=False):
     ratio = 2 ** ((n - key(k) + bend + u(-var, var) / 100) / 12)
     y = play(k, ratio, d + 0.56)
     a = pan if pan is not None else seats[inst] + u(-0.07, 0.07)
-    if inst == "hp" or inst.startswith("sp"):
+    if inst in ("hp", "pizz") or inst.startswith("sp"):
         ahead = 0.037 if inst == "hp" else 0.025
         y = y[: samples(d + 0.16)]
         env = curve(np.arange(len(y)) / sr, 0, 0, 0.008, 1, d * 0.86, 1, d + 0.15, 0)
     else:
         ahead = 0.11 if inst in ("vln", "vc", "vla", "db", "trem") else 0.043
+        if inst == "cl":
+            ahead = 0.12
         if soft:
             ahead = 0.31 if inst == "vln" else 0.13
         x = np.arange(len(y)) / sr - ahead
@@ -197,6 +213,8 @@ def bus_mix(track, levels, lowcut, room, wet):
     dry = filt(track, lowcut, 17000)
     out = dry + hall(dry, room, wet)
     control = np.asarray(levels)
+    if len(control) % 2 or not np.all(np.diff(control[::2]) > 0):
+        raise ValueError("Bus gain changes must be ordered time/level pairs")
     out *= np.interp(np.arange(len(out)) / sr - lead, control[::2], control[1::2])[:, None]
     return out
 
@@ -327,6 +345,10 @@ def export(path):
                 for b in (m, p, a, fx, mix)
             ],
         )
+    master(path, mix)
+
+
+def master(path, mix, target=0.133, ratio=0.37, ceiling=0.79):
     # Move sub-bass to the centre. Smooth gain reduction and catch transients with lookahead.
     side = filt((mix[:, 0] - mix[:, 1]) * 0.5, 100)
     mid = mix.mean(axis=1)
@@ -338,11 +360,11 @@ def export(path):
         return ndimage.uniform_filter1d(y, samples(d))
 
     avg = rms(mix)
-    comp = smooth((np.maximum(env / avg, 0.62)) ** (-0.37), 0.08)
+    comp = smooth((np.maximum(env / avg, 0.62)) ** (-ratio), 0.08)
     mix *= comp[:, None]
-    mix *= 0.133 / rms(mix)
+    mix *= target / rms(mix)
     pk = ndimage.maximum_filter1d(np.max(abs(mix), axis=1), samples(0.077))
-    lim = smooth(smooth(np.minimum(0.79 / (pk + 0.00001), 1), 0.027), 0.025)
+    lim = smooth(smooth(np.minimum(ceiling / (pk + 0.00001), 1), 0.027), 0.025)
     mix *= lim[:, None]
     mix *= curve(
         np.arange(len(mix)) / sr, 0, 0, 0.36, 1, end - 2, 1, end - 0.6, 0.23, end - 0.035, 0

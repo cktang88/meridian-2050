@@ -1,13 +1,14 @@
 // Export the camera-independent city and the cast to GLB for art direction.
 #include "harbour.hpp"
 #include "capital.hpp"
+#include "doors.hpp"
 using namespace press;
 using namespace aster;
 void send(const char *name) {
     std::cout << name << "\n" << faces.size() << "\n";
     static_assert(sizeof(Face) == 40);
     std::cout.write((const char *)faces.data(), sizeof(Face) * faces.size());
-    faces.clear();
+    press::reset();
 }
 int main(int argc, char **argv) {
     t = 3.4;
@@ -28,6 +29,24 @@ int main(int argc, char **argv) {
             extras::child(V(0), 0, .76, true);
         }
         send("03 - The child");
+        extras::motherEmotion = {.56f, 0, 0, 0, .28f};
+        extras::mother({.58, 0, -.63}, .85f, 0, 0, .51f, .13f, 0);
+        send("04 - Anne Vale");
+        {
+            Scope q({-2.12, 0, 0}, -.3f);
+            brit::man(3, 3, 3, 0, .37);
+        }
+        send("05 - The lost officer");
+        {
+            Scope q({2.28, 0, 0}, .29f);
+            guardian(2, 1002, 2, 0, .21f);
+        }
+        send("06 - The legion");
+        {
+            Scope q({3.29, 0, 0}, .34f);
+            guardian(2, 124, 2, 0, .11f);
+        }
+        send("07 - The other regiment");
         return 0;
     }
     port::floor(true);
@@ -38,6 +57,7 @@ int main(int argc, char **argv) {
     send("01 - Aegean, quays, river and hills");
     civ::lod = 2;
     civ::gate();
+    civ::doors(.55);
     civ::curtain();
     send("02 - Sun Gate and walls");
     civ::aqueduct();

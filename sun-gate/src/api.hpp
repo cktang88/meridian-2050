@@ -41,3 +41,4 @@ void rod(V a, V b, float radius, int ink, int sides = 6);
 void cone(V a, V b, float radiusA, float radiusB, int ink, int sides = 8); // capped
 void ball(V center, V radii, int ink, int sides = 8);                      // ellipsoid
 float rnd(int seed);                                                       // 0..1 deterministic
+void smoothTri(V a, V b, V c, int ink, V na, V nb, V nc);

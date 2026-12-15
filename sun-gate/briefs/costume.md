@@ -12,3 +12,11 @@ Fit the coat to a moving figure with articulated elbows and knees. Keep the offi
 - Widen the turned skirts and reduce their backward sweep. At three-quarter angles the first pass read as two narrow streamers.
 - Match the hand arc across the duel cut. Let both wrists follow the change in shoulder angle and open the far elbow so the officer retains two readable arms.
 - Let the flag fold along the ground as the bearer falls. Bend the legs at rest and rotate the hand prop with the fall.
+
+## Performance pass
+
+Review the Lexington walk from behind and in profile at 02:40.5–02:42.3. Compare the coats and the rhythm of the boot contacts to the arm and ankle traces of the CMU Graphics Lab performers in 02_01 and 02_03. Keep the heel down through the weighted half of each walking step. Couple travel to the measured stride in [the motion notes](../MOTION.md). Preserve the gap between two legs in silhouette at the flying phase of a run.
+
+Study the staged fall in CMU 90_18. The hands reach down first as the knees give, the pelvis lands at about half a second and the head settles last. Recheck the bearer halfway down. The folds should touch the ground before the full weight of the body arrives. Give the officer one visible recoil and vary the angle as he regains balance.
+
+Inspect fingers at insert distance. Curve each phalanx, oppose the thumb to the fingertips and keep the shirt visible between palm and cuff. Put reflected light in the eyes, leave a sliver of shadow under the hat, and check that the lace, nose and queue survive a turn into profile. Reserve the most detailed model for inserts. Review the walk, jog, duel, fall and standard at all four levels of detail.

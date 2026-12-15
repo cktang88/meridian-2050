@@ -64,13 +64,13 @@ def camera(name, eye, target, focal):
     doc["nodes"].append(dict(name=name,camera=len(cameras),matrix=transform.flatten().tolist()))
     settings=dict(aspectRatio=2.0,yfov=2*np.arctan(9/focal),znear=.05,zfar=6000)
     cameras.append(dict(name=name,type="perspective",perspective=settings))
-if len(doc["meshes"]) > 4:
+if len(doc["meshes"]) > 9:
     camera("Over the valley",[-305,240,359],[140,15,-45],26)
     camera("West quay",[-112,10,37],[19,18,-9],27)
     camera("The guardian",[-56,7,4],[-23,27,-22],23)
 else:
     camera("Portrait",[.87,1.52,3.5],[.83,1.73,0],75)
-    camera("Cast",[0,1.3,5.9],[0,1.01,0],43)
+    camera("Cast",[.5,1.64,8.48],[.5,1.18,0],39)
 doc.update(scene=0,scenes=[dict(nodes=list(range(len(doc["nodes"]))))],
            buffers=[dict(byteLength=len(blob))])
 header = json.dumps(doc,separators=(",",":"),allow_nan=False).encode()

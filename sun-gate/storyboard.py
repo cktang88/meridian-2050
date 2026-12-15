@@ -4,31 +4,19 @@ from pathlib import Path
 import subprocess
 from math import ceil
 
-shots = [
-    (0,2.6,"The valley","27 mm","Follow the river to the stadium and find the tiny gate on the shore. Descend with the birds."),
-    (5,11.54,"The harbour","27 → 26 mm","Approach from the west. Lift above the lateen sails until the gate and its guardian stand apart."),
-    (12,14.45,"The gift","32 mm","Track beside a passing clerk. When he clears the frame, the mother offers a pomegranate."),
-    (17,20.8,"The guardian","23.5 mm","Rise from the quay to an outstretched hand. A bronze sphere takes the place of the fruit."),
-    (22,22.24,"Forty-six years gone","27 mm","Let the tallest mast take the place of the statue. Smaller sails arrive through the haze."),
-    (28,29.28,"The bell","51 mm","Close the distance in a cut. The great bell swings across the sun."),
-    (30.3,31.77,"The child","58 mm","Return to the stall. The child turns towards the sound, drawing the fruit in close."),
-    (32,34.56,"The landing","44 mm","Travel with the redcoats at chest level, falling behind as the nearest file passes."),
-    (37,40.35,"The answer","75 mm","The guardian’s profile comes to life. Hold the commander on the right, facing the oncoming army."),
-    (41,44.48,"Under the arch","31 mm","The advancing figures fill the opening. Lower the lens to see them from a child’s height."),
-    (45,47.42,"The square","37 mm","Rise above both ranks to show what is left of the street between them."),
-    (49,50.38,"Whiteout","51 mm","Look past the British shoulders. The far side of the square disappears into smoke."),
-    (52,52.68,"The line holds","62 mm","Find the same smoke among the gold sunbursts. One crest drops and lifts."),
-    (55,56.6,"The charge","35 mm","Track left below shoulder height. The movement reverses the march of the redcoats."),
-    (59,60.08,"Three blows","43 → 47 → 43 mm","Arc around two opponents. The commander gives ground on the second contact and recovers on the third."),
-    (64,65.65,"The turn","31 mm","Rise out of the struggle. The far ranks turn and the opening in the square returns."),
-    (68,69.56,"The colours","54 mm","Follow the cloth towards the ground. The soldiers beyond it are moving back towards the water."),
-    (72,75.16,"An offering","55 → 58 mm","The child becomes the giver. The commander kneels so they can look at one another."),
-    (75.4,77.12,"The harbour again","26 mm","Pull away from the bronze hand and its orb. Find the same streets in the same light."),
-    (78,81.2,"The Sun Gate","Title plate","Let the guardian’s sun shrink to a printed seal. Hold through the tail of the chord.")
-]
-def clock(t):
-    return f"{t//60:02.0f}:{int(t%60):02d}" + (f".{round(t*10)%10}" if t%1 else "")
+import os
 
+shots = []
+for line in Path(__file__).with_name("edit.txt").read_text().splitlines():
+    start, still, name, lens, note = line.split("|")
+    shots.append((float(start), float(still), name, lens, note))
+for a,b in zip(shots, shots[1:]+[(288,)]):
+    assert a[0] < a[1] < b[0], a
+
+def clock(t):
+    whole = int(t)
+    suffix = f"{t - whole:.2f}"[1:].rstrip("0") if t % 1 else ""
+    return f"{whole // 60:02}:{whole % 60:02}{suffix}"
 def make_board():
     root = Path(__file__).resolve().parent.parent / 'public/sun-gate'
     (root/'boards').mkdir(exist_ok=True)
@@ -52,18 +40,23 @@ footer{margin-top:4rem}p{margin:.5em 0;max-width:62ch}
 @media print{body{font-size:10pt}article{break-inside:avoid}main{display:block}article{display:inline-block;width:46%;margin-right:2%;vertical-align:top;margin-bottom:1.5em}h2{font-size:15pt}}
 </style>
 <header><a href="./">← Return to the film</a><h1>The Sun Gate</h1>
-<p>Twenty shots in eighty-three seconds. Select any frame to watch from that cut.</p></header><main>''']
-    markers={1:'city',5:'fleet',8:'scarlet',14:'battle'}
+<p>Director’s cut &emsp; 4 min 48 sec &emsp; ''' + str(len(shots)) + ''' shots. Select any frame to watch from that cut.</p></header><main>''']
+    markers={0:'city',64:'fleet',88:'scarlet',178.78:'battle'}
+    source = os.environ.get("PICTURE", str(root/"the-sun-gate.mp4"))
+    # Keep partial sums below the expression parser's recursion limit.
+    terms = [f"eq(n,{round(24 * still)})" for _, still, *_ in shots]
+    frames = "+".join("(" + "+".join(terms[i:i+12]) + ")" for i in range(0, len(terms), 12))
+    subprocess.run([
+        "ffmpeg","-loglevel","error","-nostdin","-y","-threads","2","-i",source,
+        "-filter_threads","1","-vf",f"select='{frames}',scale=840:420:flags=lanczos",
+        "-fps_mode","vfr","-threads","1","-q:v","2",str(root/"boards/%02d.jpg")
+    ],check=True)
     for i,(start,still,name,lens,note) in enumerate(shots,1):
         path = f"boards/{i:02d}.jpg"
-        subprocess.run(["ffmpeg","-loglevel","error","-nostdin","-y","-threads","1",
-            "-ss",str(still),"-i",str(root/"the-sun-gate.mp4"),"-filter_threads","1",
-            "-vf","scale=840:420:flags=lanczos","-frames:v","1","-threads","1",
-            "-q:v","2",str(root/path)],check=True)
-        if i in markers:
-            (root/(markers[i]+'.jpg')).write_bytes((root/path).read_bytes())
+        if start in markers:
+            (root/(markers[start]+'.jpg')).write_bytes((root/path).read_bytes())
         seek = ceil(start*24)/24
-        content.append(f'<article><a href="./?at={seek}"><img width="840" height="420" style="height:auto" alt="" src="{path}"><small>{i:02d} &emsp; {clock(start)} &emsp; {escape(lens)}</small><h2>{escape(name)}</h2></a><p>{escape(note)}</p></article>')
+        content.append(f'<article><a href="./?at={seek}"><img loading="lazy" width="840" height="420" style="height:auto" alt="" src="{path}"><small>{i:02d} &emsp; {clock(start)} &emsp; {escape(lens)}</small><h2>{escape(name)}</h2></a><p>{escape(note)}</p></article>')
     content.append('</main><footer><a href="./">← Return to the film</a></footer></html>')
     (root/'boards.html').write_text('\n'.join(content))
 if __name__=="__main__":

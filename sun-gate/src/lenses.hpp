@@ -15,7 +15,7 @@ inline V texel(float x, float y) {
 }
 void expose() {
     using namespace press;
-    if (t >= 73)
+    if (t >= 236 && t < 300)
         return;
     static std::vector<unsigned char> dst(output.size());
     int w = W / 8, h = H / 8;
@@ -31,6 +31,31 @@ void expose() {
                 }
             bright[y * w + x] = l / 16.f;
         }
+    // Large aperture blur in a separate plate so chromatic shifts remain in focus.
+    static std::vector<V> defocus(w * h), flare(w * h);
+    if (aperture > .01f)
+        for (int j = 0; j < h; j++)
+            for (int i = 0; i < w; i++) {
+                V q(0);
+                for (int y = 0; y < 8; y += 2)
+                    for (int x = 0; x < 8; x += 2) {
+                        int b = 3 * ((j * 8 + y) * W + i * 8 + x);
+                        q += V(output[b], output[b + 1], output[b + 2]);
+                    }
+                defocus[j * w + i] = q / 16.f;
+            }
+    for (int j = 0; j < h; ++j) {
+        V l(0), r(0);
+        for (int x = 0; x < w; x++) {
+            int a = j * w + x, b = j * w + w - 1 - x;
+            l = l * .935f + bright[a] * .065f;
+            r = r * .935f + bright[b] * .065f;
+            flare[a] = l;
+            tmp[b] = r;
+        }
+    }
+    for (int j = 0; j < w * h; j++)
+        flare[j] += tmp[j];
     for (int r = 0; r < 2; r++)
         for (int a : {1, w}) {
             for (int j = 0; j < w * h; j++) {
@@ -48,40 +73,17 @@ void expose() {
             }
             bright.swap(tmp);
         }
-    bool wide = t < 7 || (t >= 12 && t < 23) || (t >= 36 && t < 44) || (t >= 59 && t < 63) || t > 70.4;
-    float focus = t < 12     ? 4.32
-                  : t < 27   ? 2.4
-                  : t < 32   ? 5.f
-                  : t < 36   ? 4
-                  : t < 44   ? 20
-                  : t < 47   ? 6.4
-                  : t < 50   ? 4.4
-                  : t < 54   ? 5.25
-                  : t < 59   ? 4.68
-                  : t < 63   ? 20
-                  : t < 67   ? 8
-                  : t < 70.4 ? 3.7
-                             : 0;
-    float ca = wide ? .00135f : .00093f;
+    bool wide = focal < W;
+    float plane = focus > 0 ? focus : length(eye - aim);
+    float ca = (wide ? .0025f : .0016f) + .0029f * shutter;
     for (int k = 0; k < W * H; k++) {
         int x = k % W, y = k / W;
         float ax = x - W * .5f, ay = y - H * .5f, rr = (ax * ax + ay * ay) * 3.2f / (W * W);
-        float s = 1 - (wide ? .033f : .016f) * rr;
+        float s = 1 - (wide ? .045f : .022f) * rr;
         float u = std::clamp(W * .5f + ax * s, 1.5f, W - 2.51f),
               v = std::clamp(H * .5f + ay * s, 1.5f, H - 2.51f);
         V c = texel(u, v);
         int n = int(v) * W + int(u);
-        if (!wide && depth[n] != 0 && focus * depth[n] < .80) {
-            float blur = sat((.80f - focus * depth[n]) * 2.7f);
-            float rad = blur * (W / 780.f);
-            V f = c;
-            for (auto offset : {glm::vec2(-.91, -.36), glm::vec2(.21, .86), glm::vec2(-.45, .65),
-                                glm::vec2(.93, -.19), glm::vec2(.22, -.84)}) {
-                f += texel(std::clamp(u + rad * offset.x, 0.f, W - 1.01f),
-                           std::clamp(v + rad * offset.y, 0.f, H - 1.01f));
-            }
-            c = glm::mix(c, f / 6.f, blur * .88f);
-        }
         if (rr > .06f) {
             float k = rr * ca;
             c.r = texel(u + ax * k, v + ay * k).r;
@@ -93,11 +95,42 @@ void expose() {
         float f = gx - int(gx), g = gy - int(gy);
         V halo =
             glm::mix(glm::mix(bright[b], bright[b + 1], f), glm::mix(bright[b + w], bright[b + w + 1], f), g);
-        c += halo * V(.16, .122, .078);
-        c = (c - V(107)) * 1.025f + V(109, 107, 105);
-        c *= 1 - .163f * rr * rr;
-        if (t < -4.2f)
-            c = glm::mix(V(23, 20, 19), c, ramp((t + 5) / .80f));
+        if (aperture > .01f) {
+            float coc = sat((abs(1 - plane * depth[n]) - .052f) * aperture * 1.82f);
+            if (coc > .008f) {
+                V q = glm::mix(glm::mix(defocus[b], defocus[b + 1], f),
+                               glm::mix(defocus[b + w], defocus[b + w + 1], f), g);
+                c = glm::mix(c, q, ramp(coc) * .988f);
+            }
+        }
+        if (shutter > .015f) {
+            V s = c;
+            for (int j = 1; j <= 5; j++)
+                s += texel(u - .008f * j * shutter * ax, v - .008f * j * shutter * ay);
+            c = glm::mix(c, s / 6.f, sat(shutter));
+        }
+        V streak =
+            glm::mix(glm::mix(flare[b], flare[b + 1], f), glm::mix(flare[b + w], flare[b + w + 1], f), g);
+        c += (halo * V(.14, .105, .066) + streak * V(.022, .023, .028)) * glare;
+        c = (c - V(91)) * 1.081f + V(91, 90, 90);
+        c += V(-1, 2, 8) * sat(1 - c.g / 101.f);
+        c *= 1 - (.29f + .06f * dusk) * rr * rr;
+        if (etch > 0) {
+            float line = paper[k][3] * 1.6f;
+            float l = sat(.55f * c.g / 128.f + .45f * c.r / 154.f);
+            float hatch = sin(1.7f * ax) * sin(1.7f * ay);
+            float stipple = ramp((l - .25f + .17f * hatch + .16f * (line - floor(line))) * 1.5f);
+            V stamp = glm::mix(V(31, 33, 45), V(241, 224, 188), stipple);
+            if (c.r > c.g * 1.6f)
+                stamp = V(185, 59, 38) * (.35f + stipple);
+            if (!depth[n])
+                stamp = V(35, 34, 45) + V(paper[k][0]);
+            if (abs(ay - .39f * H) < .016f * H && abs(ax) < .35f * W && y % 3)
+                stamp += V(121, 25, 5);
+            c = glm::mix(c, stamp, sat(etch));
+        }
+        if (t < .8f)
+            c = glm::mix(V(23, 20, 19), c, ramp(t / .8f));
         for (int j = 0; j < 3; j++)
             dst[3 * k + j] = std::clamp(c[j], 0.f, 255.f);
     }

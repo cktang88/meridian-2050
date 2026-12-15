@@ -7,6 +7,16 @@ struct Face {
     int ink;
 };
 std::vector<Face> faces;
+struct Polish {
+    V a, b, c;
+};
+std::vector<Polish> satin;
+std::vector<int> smoothID;
+void reset() {
+    faces.clear();
+    smoothID.clear();
+    satin.clear();
+}
 struct Mist {
     V p;
     float size, density;
@@ -18,6 +28,12 @@ V eye, aim, right, up, dir, sun, lightX, lightY;
 float focal, shadowScale, fogStart, fogSpan;
 V solar; // screen cx and cy, radius, in frame widths
 float flash, wind;
+float focus = -1, aperture = 0, dusk = 0, shutter = 0, etch = 0, glare = 1;
+void roll(float radians) {
+    V r = right;
+    right = cos(radians) * r + sin(radians) * up;
+    up = cos(radians) * up - sin(radians) * r;
+}
 std::vector<float> depth, shadow;
 std::vector<int> surface;
 std::vector<V> shade, layer;
@@ -30,6 +46,14 @@ inline V at(V p) {
 void tri(V a, V b, V c, int i) {
     using namespace press;
     faces.push_back({at(a), at(b), at(c), i});
+}
+void smoothTri(V a, V b, V c, int ink, V na, V nb, V nc) {
+    using namespace press;
+    tri(a, b, c, ink);
+    smoothID.resize(faces.size(), -1);
+    smoothID.back() = satin.size();
+    glm::mat3 m(model);
+    satin.push_back({normalize(m * na), normalize(m * nb), normalize(m * nc)});
 }
 void quad(V a, V b, V c, V d, int i) {
     tri(a, b, c, i);
@@ -53,7 +77,12 @@ void cone(V a, V b, float r, float s, int ink, int n) {
     V v = normalize(cross(u, abs(u.y) < .91f ? V(0, 1, 0) : V(1, 0, 0))), w = cross(u, v), q = v;
     for (int i = 1; i <= n; i++) {
         V p = v * cos(TAU * i / n) + w * sin(TAU * i / n);
-        quad(a + q * r, b + q * s, b + p * s, a + p * r, ink);
+        if (n >= 12) {
+            V sl = u * ((r - s) / length(b - a)), l = sl + q, h = sl + p;
+            smoothTri(a + q * r, b + q * s, b + p * s, ink, l, l, h);
+            smoothTri(a + q * r, b + p * s, a + p * r, ink, l, h, h);
+        } else
+            quad(a + q * r, b + q * s, b + p * s, a + p * r, ink);
         if (i > 1 && i < n) {
             tri(a + v * r, a + p * r, a + q * r, ink);
             tri(b + v * s, b + p * s, b + q * s, ink);
@@ -73,10 +102,17 @@ void ball(V p, V r, int ink, int n) {
             float u = TAU * i / n;
             V pt = p + r * V(sin(a) * cos(u), cos(a), sin(a) * sin(u));
             if (y && i) {
+                auto patch = [&](V a, V b, V c) {
+                    if (n >= 8) {
+                        V inv = 1.f / glm::max(r * r, V(1.e-15f));
+                        smoothTri(a, b, c, ink, (a - p) * inv, (b - p) * inv, (c - p) * inv);
+                    } else
+                        tri(a, b, c, ink);
+                };
                 if (y > 1)
-                    tri(q, b, last[i], ink);
+                    patch(q, b, last[i]);
                 if (y < m)
-                    tri(last[i], pt, q, ink);
+                    patch(last[i], pt, q);
             }
             if (y)
                 b = last[i];
@@ -110,7 +146,7 @@ constexpr V pulp(232, 225, 194), carmine(192, 68, 44), carbon(40, 34, 30);
 void setup(int w) {
     W = w;
     H = w / 2;
-    S = std::clamp(W * 5 / 4, 1024, 2048);
+    S = std::clamp(W, 768, 2048);
     int n = W * H;
     faces.reserve(600000);
     depth.resize(n);
@@ -188,7 +224,41 @@ template <bool lamp> inline void scan(V a, V b, V c, int idx) {
     float d = 1.f / det, ux = ac.y * d, uy = -ac.x * d, vx = -ab.y * d, vy = ab.x * d;
     for (int j = y; j <= bottom; j++) {
         float u0 = ux * (x - a.x) + uy * (j - a.y), v0 = vx * (x - a.x) + vy * (j - a.y);
-        for (int l = 0; l <= end - x; l++) {
+        int lo = 0, hi = end - x;
+        if (hi > 24) {
+            // Intersect the three half-planes once per row for large polished surfaces.
+            float low = 0, high = hi;
+            auto bound = [&](float bias, float slope) {
+                if (slope > 1.e-16f)
+                    low = max(low, (-1.e-6f - bias) / slope);
+                else if (slope < -1.e-16f)
+                    high = min(high, (-1.e-6f - bias) / slope);
+                else if (bias < -1.e-6f)
+                    high = -1;
+            };
+            bound(u0, ux);
+            bound(v0, vx);
+            bound(1 - u0 - v0, -ux - vx);
+            if (high < low)
+                continue;
+            lo = (int)ceilf(low);
+            hi = (int)high;
+            int k = j * w + x;
+            auto *__restrict out = z + k;
+            auto *__restrict ids = lamp ? nullptr : surface.data() + k;
+            float bias = a.z + u0 * ab.z + v0 * ac.z, slope = ux * ab.z + vx * ac.z;
+#pragma GCC ivdep
+            for (int l = lo; l <= hi; l++) {
+                float zz = bias + slope * l;
+                if (zz > out[l]) {
+                    out[l] = zz;
+                    if constexpr (!lamp)
+                        ids[l] = idx;
+                }
+            }
+            continue;
+        }
+        for (int l = 0; l <= hi; l++) {
             float u = u0 + ux * l, v = v0 + vx * l;
             if (u >= -1e-6f && v >= -1e-6f && u + v <= 1.000001f) {
                 float zz = a.z + u * ab.z + v * ac.z;
@@ -238,7 +308,20 @@ const Ink inks[] = {{{100, 90, 73}, {255, 246, 211}, .08}, {{75, 70, 61}, {238, 
 #include "bounce.hpp"
 #endif
 namespace press {
+inline V illuminate(V n, V e, Ink mat) {
+    float df = dot(n, sun), sp = max(0.f, dot(n, normalize(e + sun)));
+    sp *= sp;
+    sp *= sp;
+    sp *= sp;
+    float rim = 1 - abs(dot(n, e));
+    float shine = mat.gloss * (.48f * sp + sp * sp * sp * sp * 1.3f + rim * rim * .56f +
+                               max(0.f, .17f - abs(n.y - .24f) * 1.8f));
+    float s = sat(.18f + .81f * max(0.f, df) + .165f * n.y);
+    V light = glm::mix(mat.dark, mat.lit, s);
+    return light + V(142, 146, 157) * shine + V(34, 19, 7) * (rim * rim);
+}
 void render() {
+    smoothID.resize(faces.size(), -1);
     std::fill(depth.begin(), depth.end(), 0);
     std::fill(shadow.begin(), shadow.end(), 0);
     shade.resize(faces.size());
@@ -251,24 +334,26 @@ void render() {
         V e = normalize(eye - (a + b + c) / 3.f);
         if (dot(n, e) < 0)
             n = -n;
-        float df = dot(n, sun), sp = max(dot(n, normalize(e + sun)), 0.f);
-        sp *= sp;
-        sp *= sp;
-        sp *= sp;
-        float rim = 1 - abs(dot(n, e));
-        rim = rim * rim * rim;
-        Ink mat = inks[ink];
-        float shine = mat.gloss * (sp * sp + rim * .45 + max(0.f, sin(n.y * 20) * .15f));
-        float s = sat(.13f + .81f * max(0.f, df) + .16f * n.y + .055f + .042f * sin(71 * n.y + 11 * n.x));
-        shade[i] = glm::mix(mat.dark, mat.lit, s) + V(125, 143, 153) * shine;
+        shade[i] = illuminate(n, e, inks[ink]);
     }
 #ifdef INDIRECT
     gather();
 #endif
+    V horizon = glm::mix(pulp, V(177, 185, 175), dusk);
     for (int k = 0; k < W * H; k++) {
         int x = k % W, y = k / W;
         auto [pat, gr, f, r] = paper[k];
-        V color = pulp;
+        V color = horizon;
+        float high = 1.f - y / float(H);
+        if (!depth[k]) {
+            float px = x / float(W) * 7 + t * .035f, py = high * 6;
+            float billow = .70f * noise(px, py) + .26f * noise(px * 3, py * 3) +
+                           .16f * noise(px * 9, py * 9) + .076f * f;
+            float cloud = ramp((billow - .38f) * 2.8f);
+            color +=
+                V(21, 19, 14) * cloud - (V(54, 34, 20) + V(38, 48, 48) * dusk) * (high * (1 - .74f * cloud));
+            color += V(22, 11, 1) * max(0.f, 1 - abs(x / float(W) - solar.x) * 2.f);
+        }
         if (!depth[k]) {
             float a = x / float(W) - solar.x, b = y / float(W) - solar.y, R = solar.z;
             float u = a + .31f * R;
@@ -284,7 +369,7 @@ void render() {
             if (R > 0 &&
                 ((abs(a + .422f) < .0005f && abs(b) < .26f) || (abs(b + .11f) < .00038f && abs(a) < .38f)))
                 color -= V(26, 39, 44);
-            color -= V((.5f - y / float(W)) * 10);
+            color -= V((.5f - y / float(W)) * 6);
         } else {
             float dist = 1 / depth[k];
             int idx = surface[k], ink = faces[idx].ink;
@@ -298,16 +383,29 @@ void render() {
                 sh = .25f * ((shadow[id] > q) + (shadow[id + 1] > q) + (shadow[id + S] > q) +
                              (shadow[id + S + 1] > q));
             }
-            color = glm::mix(shade[idx], inks[ink].dark * .76f, sh * .87f);
+            V base = shade[idx];
+            int sid = smoothID[idx];
+            if (sid >= 0) {
+                auto &fa = faces[idx];
+                V v = fa.b - fa.a, w = fa.c - fa.a, d = p - fa.a, h = cross(v, w);
+                float q = 1.f / max(1e-30f, dot(h, h)), u = dot(cross(d, w), h) * q,
+                      j = dot(cross(v, d), h) * q;
+                auto [na, nb, nc] = satin[sid];
+                V n = normalize(na * (1 - u - j) + nb * u + nc * j), e = normalize(eye - p);
+                if (dot(n, e) < 0)
+                    n = -n;
+                base = illuminate(n, e, inks[ink]);
+            }
+            color = glm::mix(base, inks[ink].dark * .76f, sh * .81f);
 #ifdef INDIRECT
             V bounce = indirect(x, y, depth[k], idx);
             color *= V(.68) + bounce * .48f;
             color += bounce * inks[ink].lit * (.056f + sh * .15f);
 #endif
             if (ink == GOLD || ink == BRONZE || ink == STEEL) {
-                float pit = gr * .55f + .26f * f;
+                float pit = gr * .39f + .21f * f;
                 color *= 1 + pit * .42f;
-                if (pit > .34f)
+                if (pit > .32f)
                     color = glm::mix(color, V(44, 62, 49), .51f);
                 if (pit < -.37f)
                     color += V(74, 67, 46);
@@ -316,7 +414,7 @@ void render() {
             // Engraved halftone and broken contours
             float s = gr * .16f + f * .087f;
             if (r - floorf(r) < .24f && lum + s < .68f)
-                color *= .77f;
+                color *= .82f;
             float edge = 0;
             if (x && y && x < W - 1 && y < H - 1) {
                 for (int l : {1, W}) {
@@ -330,7 +428,8 @@ void render() {
             color += V(s * min(130.f, 35 + color.g * .5f));
             float ext = max(0.f, (dist - fogStart) / fogSpan);
             float haze = sat((ext / (ext + .85f)) * (.98f + f * .052f));
-            color = glm::mix(color, pulp, haze);
+            color = glm::mix(color, horizon, haze);
+            color += V(-12, 3, 18) * (dusk * (1 - haze) * sat(1 - color.g / 190.f));
         }
         layer[k] = color;
     }

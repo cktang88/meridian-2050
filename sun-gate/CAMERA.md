@@ -16,42 +16,36 @@ The sea is on screen left. The British move right, the defenders left. Keep the 
                 rear view  two-shot  front three-quarter
 ```
 
-## Final cut
+## The director's cut
 
-The times in this book include the five-second aerial prologue. The animation code measures time from the harbour shot, so subtract five seconds when looking up a frame in the renderer. Lens numbers use a 36 mm wide gate cropped to 2∶1.
+The [screening book](https://cktang88.github.io/meridian-2050/sun-gate/boards.html) links each shot to its first frame. The [edit list](edit.txt) gives the start, choice of still, title, focal length and blocking note. Numbers are in seconds on the 288-second film. The focal lengths use a 36 mm wide gate and a 2:1 image.
 
-| Screen time in seconds | Lens | Shot and blocking |
-|---|---|---|
-| 0–5 | 27 mm | **The valley.** Follow the river to the stadium and find the tiny gate on the shore. Descend with the birds. |
-| 5–12 | 27 → 26 mm | **The harbour.** Approach from the west. Lift above the lateen sails until the gate and its guardian stand apart. |
-| 12–17 | 32 mm | **The gift.** Track beside a passing clerk. When he clears the frame, the mother offers a pomegranate. |
-| 17–22 | 23.5 mm | **The guardian.** Rise from the quay to an outstretched hand. A bronze sphere takes the place of the fruit. |
-| 22–28 | 27 mm | **Forty-six years gone.** Let the tallest mast take the place of the statue. Smaller sails arrive through the haze. |
-| 28–30.3 | 51 mm | **The bell.** Close the distance in a cut. The great bell swings across the sun. |
-| 30.3–32 | 58 mm | **The child.** Return to the stall. The child turns towards the sound, drawing the fruit in close. |
-| 32–37 | 44 mm | **The landing.** Travel with the redcoats at chest level, falling behind as the nearest file passes. |
-| 37–41 | 75 mm | **The answer.** The guardian’s profile comes to life. Hold the commander on the right, facing the oncoming army. |
-| 41–45 | 31 mm | **Under the arch.** The advancing figures fill the opening. Lower the lens to see them from a child’s height. |
-| 45–49 | 37 mm | **The square.** Rise above both ranks to show what is left of the street between them. |
-| 49–52 | 51 mm | **Whiteout.** Look past the British shoulders. The far side of the square disappears into smoke. |
-| 52–55 | 62 mm | **The line holds.** Find the same smoke among the gold sunbursts. One crest drops and lifts. |
-| 55–59 | 35 mm | **The charge.** Track left below shoulder height. The movement reverses the march of the redcoats. |
-| 59–64 | 43 → 47 → 43 mm | **Three blows.** Arc around two opponents. The commander gives ground on the second contact and recovers on the third. |
-| 64–68 | 31 mm | **The turn.** Rise out of the struggle. The far ranks turn and the opening in the square returns. |
-| 68–72 | 54 mm | **The colours.** Follow the cloth towards the ground. The soldiers beyond it are moving back towards the water. |
-| 72–75.4 | 55 → 58 mm | **An offering.** The child becomes the giver. The commander kneels so they can look at one another. |
-| 75.4–78 | 26 mm | **The harbour again.** Pull away from the bronze hand and its orb. Find the same streets in the same light. |
-| 78–83 | Title plate | **The Sun Gate.** Let the guardian’s sun shrink to a printed seal. Hold through the tail of the chord. |
+| Screen time | Camera design |
+|---|---|
+| 0–24 | Traverse the river, climb the gate and cut down to the equally orderly ruled lines of an old register. |
+| 24–52 | Let a clerk cross the lens. Film the handoff at child height. Move from the girl's hand to a rearing horse and a colossal hand above the waterfront. Pull focus across the shoulder to the sea. |
+| 52–76 | Close to the waterline, let the deck rise. Use its roll to unbalance the next view of the book. The hand of the clock has moved much less at sea. |
+| 76–113 | Move with the girl, then let her fall behind. Instead of following the people through the arch, keep the camera on the paving with the fallen fruit. Refocus through the doors until the mother is hidden. |
+| 113–132 | Reverse on the same call. Leave space in front of the girl's face. She turns her back to the gate. |
+| 132–150 | Travel down one line of curved boards and another of round shields. Cross the ground between two massed armies in a hard cut. Show the fleet from inside the British ranks before revealing fifteen blocks of red. |
+| 150–175 | Follow the shock from metal to flesh to stone. Get high enough to remember the first gap in the front. Let the other figures move around it. |
+| 175–197 | Keep the first pair's feet in view. Move in for contact, turn with the shoulder that takes the fall, then hold a midnight print and move into the fallen man's point of view. |
+| 197–229 | Alternate pressure and release. Catch the child in the overhead view before the officer sees her. Give each half of the tally its own view and answer the matched numbers with an open hand. |
+| 229–253 | Return to the ground alongside the men who are left. Stand inside the arch when the light comes in, then walk with the girl. The arch holds the embrace in a small pool of space. |
+| 253–288 | Kneel with the officer. Use a close insert for the brass, follow his eye line up to Anne and widen on the hug. A final page and a pen stroke precede the harbour view. |
 
-## Three camera marks
+### Optical choices
 
-- **Harbour.** Move from (−126, 6, 46) to (−102, 13, 30), looking from (18, 17, −9) towards (21, 19, −10). The first test sat 22 metres above the waterline and barely showed the sea. The lower angle gives us boats for scale.
-- **Fleet.** In fleet coordinates move from (45, 3, 85) to (28, 4, 86), looking at (0, 21, 0). The lead ship rolls on the swells. Keep the topsails clear of the frame edge.
-- **Portrait.** Relative to the commander’s feet, arc from (−1.6, 1.34, 4.15) to (−0.18, 1.52, 3.5), looking at (−0.22, 1.726, 0). At the last mark the helmet centre is 63% across the frame. Keep the temple clear of the crest.
+The first contact stays in a wide two-shot. Small, damped rotations and translations follow individual impacts. The frequency and decay of these movements are independent of the soldiers' gait. Several later contacts introduce a brief radial smear. When the commander hits the ground, roll increases and the sound contracts. The colour falls away until the figure is a broken ivory print against indigo.
+
+The [lens pass](src/lenses.hpp) mixes the image with a defocused plate based on its reciprocal depth. Rack focus follows the gap between the gate leaves, the officer's glance and the matched metal. Warm highlights diffuse over a wider area than the figure outlines. The edge of the glass introduces a small difference in the red and blue channels. The text stays clear of that pass.
+
+The [action studies](ACTION.md) cover screen direction, lateral tracking, wipes and changes of scale. The [motion tests](MOTION.md) separate the timing of captured steps, falls and recovery from the camera's response.
+
 
 ## Moving-image studies
 
-These timestamps refer to the linked editions. The studies informed the shot design. The pictures and sound in the film are original.
+These timestamps refer to the linked editions. The studies informed the shot design. The new scenes and score use the [credited sculptures](tools/README.md) and [instrument recordings](sound/README.md).
 
 | Study | Observation from sampled frames |
 |---|---|

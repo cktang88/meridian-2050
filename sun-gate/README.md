@@ -1,56 +1,72 @@
 # The Sun Gate
 
-[Watch the short](https://cktang88.github.io/meridian-2050/sun-gate/) · [Open the illustrated storyboard](https://cktang88.github.io/meridian-2050/sun-gate/boards.html) · [Download the film](../public/sun-gate/the-sun-gate.mp4)
+**[Watch the director’s cut](https://cktang88.github.io/meridian-2050/sun-gate/) · [Browse the 103 shots](https://cktang88.github.io/meridian-2050/sun-gate/boards.html) · [Download the compact MP4](https://cktang88.github.io/meridian-2050/sun-gate/the-sun-gate.mp4?v=288)**
 
-A British expedition that disappeared in 1759 returns to the Aegean in 1805. Above the harbour of Asteria, a bronze guardian offers the sun to the sea. Below him, a mother offers a pomegranate to her child.
+[![A bronze crested guardian in front of an engraved sun](../public/sun-gate/poster.jpg)](https://cktang88.github.io/meridian-2050/sun-gate/)
 
-The story imagines a Greek and Roman commonwealth that has kept building for centuries. A 39-metre colossus, a first-century style forum and an aqueduct share a city with long coats, polished boots and a Napoleonic officer corps. The setting, characters and battle are fictional.
+British sailors leave their children in the port of Asteria for one night. When they come back, forty-six years have passed on shore.
+
+The city is an imagined Greek and Roman commonwealth in 1805. Its builders have had centuries to add aqueducts, villas, sanctuaries, a circus and a 39-metre bronze colossus to the old waterfront. The expedition still wears the scarlet of 1759. The characters, events and convergence of the two periods are fiction.
+
+## Watching
+
+The 4 min 48 sec film has 6,912 frames at 1600 × 800, 24 fps, with a stereo score and 48 kHz sound. Story text appears in the image. English sound captions are optional. The [transcript](../public/sun-gate/story.html) contains spoilers.
+
+The [screening page](../public/sun-gate/) plays a high-quality HLS stream. On compatible browsers the full-quality download button assembles the same pieces into one MP4 on your device. Allow several hundred megabytes of free memory for that operation. The smaller single-file copy also plays offline. The film is pre-rendered. Playback needs no 3D engine.
 
 ## Production book
 
-- [Camera plan and moving-image studies](CAMERA.md) and [story revisions](STORY.md)
-- [Historical reference catalogue](REFERENCES.md) and [urban planning studies](briefs/capital.md)
-- [Specialist prompts and critique notes](briefs/) and [harbour concept painting](../public/sun-gate/asteria.png)
-- [Original score, cue sheet and recording credits](sound/README.md)
+- [Story revisions and the ending](STORY.md) · [Independent evaluation](JURY.md)
+- [Camera, staging and screen direction](CAMERA.md) · [Action studies](ACTION.md) · [Shot timings](edit.txt)
+- [Five visual references](../refs/) · [Historical sources](REFERENCES.md) · [Urban design](briefs/capital.md)
+- [Movement studies and joint timing](MOTION.md) · [External mesh importer](tools/README.md)
+- [Specialist prompts and review notes](briefs/) · [Concept painting](../public/sun-gate/asteria.png)
+- [Score, cue sheet and recording credits](sound/README.md)
 
-The two supplied paintings informed the materials and the silhouettes. The [print studies](https://github.com/gokayfem/glsl-studies/tree/main/print) and the [patinated brass example](https://github.com/gokayfem/shader-skills/tree/main/skills/shader-art-coding/showcases/examples/example-patinated-brass) informed the treatment of ink and wear. Every animated shot uses procedural 3D geometry and original camera moves. The generated painting is a separate concept study. Cinzel is distributed under the [SIL Open Font License](type/OFL.txt).
+## The set and cast
 
-## What to open
+The [city model](../public/sun-gate/asteria.glb) has 16 mesh groups and three cameras. The [cast lineup](../public/sun-gate/cast.glb) has seven figures and two cameras. Both are static glTF 2.0 exports in metres. In Blender, import a GLB and choose Material Preview. Increase the viewport clipping distance above 3,000 metres for the valley. Motion, lens effects and printed textures are added by the film renderer.
 
-The [city](../public/sun-gate/asteria.glb) includes 16 mesh groups and three cameras. The [cast](../public/sun-gate/cast.glb) includes a commander, a redcoat and the child. Both are static glTF 2.0 models in metres. Use **File → Import → glTF 2.0** in Blender and choose material preview. For a wide view, set the viewport clipping distance above 3,000 m. The film adds the lighting, movement and print effects at render time.
+## How the picture is made
 
-The 83-second master is 1600 × 800, 24 fps, H.264 and 48 kHz stereo AAC. The site has optional English sound captions. All public assets live under [public/sun-gate](../public/sun-gate/) so the existing Meridian home page can continue to serve its own project.
+The sea is west of the gate. World Y points up. The British move east, toward increasing X. The [main program](src/film.cpp) assembles a 3D scene for each frame. The [street](src/battle.hpp), [clash](src/struggle.hpp), [turn](src/decision.hpp), [register](src/register.hpp) and [reunion](src/return.hpp) use the same actor and camera coordinates.
 
-## How it works
+The [renderer](src/press.hpp) combines smooth normals, a directional shadow map and [one diffuse bounce](src/bounce.hpp) sampled with Intel Embree. A reflected view of the ship and shore geometry supplies the watercolour reflections. The restricted palette, crosshatching, pitted metal and plate scratches are procedural. A [lens pass](src/lenses.hpp) adds depth-selective focus, stretched highlights, falloff and subtle colour separation. The type is composited after the lens pass.
 
-The coordinates are in metres, with Y up. The sea lies west of the gate at X below −45. In the story the British advance towards increasing X and the defenders move in the opposite direction. [The timeline](src/film.cpp) measures time from the harbour shot at screen time 5 seconds. The preceding aerial is at −5 through 0 in the renderer.
-
-- [City](src/city.hpp), [valley](src/capital.hpp), [seascape](src/ocean.hpp), [ships](src/ships.hpp) and [civilian cast](src/extras.hpp)
-- [Defenders](src/asteria.hpp), [redcoats](src/britain.hpp), [ensemble blocking](src/battle.hpp) and [final exchange](src/coda.hpp)
-- [Visibility and pigment](src/press.hpp), [light transport](src/bounce.hpp), [lens effects](src/lenses.hpp) and [lettering](src/titles.hpp)
-
-The rendering process combines a rasterized primary view, a directional shadow map, one bounce of cosine-weighted diffuse rays traced with Intel Embree, and a filtered indirect-light grid. A second view of the scene supplies reflections on a moving sea. Depth discontinuities, stipple, hatching, weathering and a restricted palette give the image its printed surface. The lens pass adds selective focus, highlight bloom, a gentle barrel curve, edge falloff and small chromatic offsets. Type is drawn last.
+The characters use original procedural geometry. The walk and jog curves draw on CMU capture measurements. The falls, faces, clothing, hands, camera reactions and crowd blocking are artist-directed approximations. The imported sculpture, fonts, sound samples and player have [separate credits](#credits).
 
 ## Rebuild on Linux
 
-Use a C++20 compiler compatible with GCC 14, GLM, Embree 4, FFmpeg with libx264, Bash, Python 3.12, NumPy and SciPy. The original build ran on Debian with libembree4.so.4. See the [music instructions](sound/README.md) for the instrument download and version details. From the repository root, run the following.
+The build uses a C++20 compiler, GLM, Embree 4, Bash, Python 3.12, NumPy, SciPy and FFmpeg with libx264 and libass. The build computer had the runtime library libembree4.so.4. Supply headers on the system include path or under `$BUILD/usr/include`. The checked-in lettering and sculpture data are ready to render. The first sound build downloads instrument samples listed in the [sound guide](sound/README.md).
 
 ```bash
 cd sun-gate
 export BUILD="$PWD/build"
+export VSCO_CACHE="$BUILD/orchestra"
 mkdir -p "$BUILD"
-VSCO_CACHE="$BUILD/orchestra" python3 -B sound/render.py "$BUILD/extended.wav"
+python3 -B sound/director.py "$BUILD/long.wav"
+python3 -B sound/passengers.py "$BUILD/long.wav" "$BUILD/passengers.wav"
+python3 -B sound/check.py "$BUILD/passengers.wav"
+python3 -B type/story.py
 JOBS=4 ./render.sh
-python3 -B storyboard.py
+PICTURE="$BUILD/The-Sun-Gate.mp4" python3 -B storyboard.py
 python3 -B check.py
 ```
 
-For a single still, compile with `./render.sh compile` and run `"$BUILD/film" 1600 35.36 > "$BUILD/profile.ppm"`. Set `CLEAN=1` to omit lettering. To rerender selected reels, use `./render.sh reels 22 32` and then `./render.sh mux`. The reel boundaries in [render.sh](render.sh) are screen seconds. Keep the same width and frame rate for all reels.
+Use `./render.sh plan` to see all 77 reel boundaries in edit order. The base action lasts 240 seconds. Six new sequences totalling 48 seconds occupy independent sections above ID 300. [finish.py](finish.py) places those scenes on the film clock, adds the eleven story lines, muxes sound and creates both editions. Changing the length of a reel requires the matching source and audio changes.
 
-To export the two models from the same scene definitions, use the following commands in the same directory.
+To revise a shot, run `./render.sh compile` followed by `./render.sh reels 195 198` and `./render.sh mux`. The last step reuses the two encodes of every unchanged reel. To inspect a full-resolution still from the register sequence, run `"$BUILD/film" 1600 319.5 > "$BUILD/page.ppm"`. The separate [cover](src/cover.cpp) uses the same compiler flags.
 
 ```bash
 g++ -std=c++20 -O1 -I"$BUILD/usr/include" src/set.cpp -o "$BUILD/set"
 "$BUILD/set" asteria | python3 export.py ../public/sun-gate/asteria.glb
 "$BUILD/set" cast | python3 export.py ../public/sun-gate/cast.glb
 ```
+
+## Credits
+
+- Poly Haven's three CC0 sculptures and artist names are listed with the [conversion commands and source links](tools/README.md).
+- [Cinzel](type/OFL.txt) and [Libre Baskerville Italic](type/baskerville/OFL.txt) use the SIL Open Font License.
+- The local [hls.js build](../public/sun-gate/vendor/hls.js-1.7.5/LICENSE) supplies Media Source Extensions playback.
+- The [recording list](sound/README.md) identifies the instrumental performances. The [motion guide](MOTION.md) identifies the capture recordings.
+- The original lighting research included [GLSL print studies](https://github.com/gokayfem/glsl-studies/tree/main/print) and [shader material studies](https://github.com/gokayfem/shader-skills). Film excerpts and the original reference images were used for observation only.

@@ -1,5 +1,8 @@
 #pragma once
 #include "britain.hpp"
+#if __has_include("acting.hpp")
+#include "acting.hpp"
+#endif
 
 // The Sun Gate · the morning exchange
 namespace extras {
@@ -9,6 +12,12 @@ using brit::loft;
 using brit::seam;
 using brit::unitVec;
 constexpr V X(1, 0, 0), Y(0, 1, 0), Z(0, 0, 1);
+struct Emotion {
+    float delight = 0, fear = 0, calling = 0, crying = 0, relief = 0, gazeX = 0, gazeY = 0, blink = 0;
+};
+inline Emotion childEmotion, motherEmotion;
+// Optional replacement prop centred 81 mm above the hand.
+inline void (*heldProp)() = nullptr;
 enum Role { BROWSE, STROLL, SELL, MOTHER, CHILD, PORTER, HELPER };
 struct Resident {
     int key, coat, trim;
@@ -35,6 +44,13 @@ void face(Resident actor, bool full, float glance, float nod) {
         hair = GREY;
     Scope tilt(V(0), glance, child ? 1.29f : 1.f);
     rotate(nod, Z);
+#if __has_include("acting.hpp")
+    if (actor.role == CHILD || actor.role == MOTHER) {
+        auto const &e = child ? childEmotion : motherEmotion;
+        acting::face(child, e.delight, e.fear, e.calling, e.crying, e.relief, e.gazeX, e.gazeY, e.blink);
+        return;
+    }
+#endif
     float base = actor.dress ? .057f : .067f;
     int n = child ? 18 : full ? 13 : 8;
     loft(n, {{-.125, .047, .029, .03, SKIN},
@@ -147,28 +163,40 @@ void face(Resident actor, bool full, float glance, float nod) {
     }
 }
 // Pleats open out from the belt. The hem is attached to the walking legs.
-void robe(Resident actor, float gait, float walk, bool full, float sway) {
+void robe(Resident actor, float gait, float walk, bool full, float sway, float bend, const V *knees,
+          const V *ankles) {
     bool longCoat = actor.role == PORTER;
-    int n = full ? 38 : 19;
-    float length = actor.dress ? .854f : longCoat ? .51f : .281f;
+    int n = full ? 52 : 19;
+    float length = actor.dress ? .854f : longCoat ? .51f : actor.role == CHILD ? .331f : .281f;
     auto at = [&](int j, float v) {
         float a = TAU * j / n, s = sin(a), c = cos(a), v2 = v * v;
         float pleat = (.007f + .019f * v) * sin(13 * a + .64f * v * sway);
-        float bend = actor.role == MOTHER ? ease(8.16, 9.36) * (1 - ease(9.62, 10.48)) : 0;
         float radius = .145f + .114f * v - .022f * v2 + pleat;
-        float sweep = gait * s * .222f * v2 + .025f * sway * v;
-        sweep += bend * (.131f * sin(PI * v) + .024f);
-        return V(c * (radius + .064f * v2) + sweep - .051f * v2,
-                 .119f - (length + .115f) * v + .095f * bend * v + .016f * v * sin(a * 5 + sway) +
-                     .032f * v2 * walk,
-                 s * (radius + .047f + .025f * v2));
+        float y = .119f - (length + .115f) * v + .125f * bend * v + .016f * v * sin(a * 5 + sway) +
+                  .038f * v2 * walk;
+        float x = c * (radius + .064f * v2) + .016f * sway * v - .044f * v2;
+        // The knee and ankle on each side move the nearby folds of the skirt.
+        // Blend broad weights across the front to keep the cloth continuous.
+        for (int i = 0; i < 2; ++i) {
+            V knee = knees[i], foot = ankles[i];
+            float sideWeight = .5f + .5f * std::clamp((i ? 1.f : -1.f) * s * 2.1f, -1.f, 1.f);
+            float u = brit::unit((knee.y - y) / max(.1f, knee.y - foot.y));
+            float active = brit::unit((.08f - y) / max(.13f, .08f - knee.y));
+            float leg = between(knee, foot, u).x;
+            float reach = (max(.01f, leg - .084f) * max(0.f, c) + min(-.01f, leg + .083f) * max(0.f, -c));
+            x += active * (.37f + .26f * sideWeight) * reach;
+            if (actor.dress)
+                y += sideWeight * v2 * max(0.f, foot.y + .824f) * .25f;
+        }
+        x += s * gait * .062f * v2;
+        return V(x, y, s * (radius + .047f + .025f * v2 + .025f * walk * v2));
     };
-    for (int j = 0; j < n; j++)
-        for (int k = 0; k < 5; k++) {
-            constexpr float row[] = {0, .26, .61, .885, .939, 1};
-            int ink = k == 3 ? actor.trim : actor.coat;
+    constexpr float row[] = {0, .17, .32, .47, .625, .75, .86, .919, .975, 1};
+    for (int j = 0; j < n; ++j)
+        for (int k = 0; k < 9; ++k) {
+            int ink = k == 7 ? actor.trim : actor.coat;
             quad(at(j, row[k]), at(j + 1, row[k]), at(j + 1, row[k + 1]), at(j, row[k + 1]), ink);
-            if (full && k == 4)
+            if (full && k == 8)
                 seam(at(j, 1), at(j + 1, 1), Y * .004f, GOLD);
         }
 }
@@ -260,9 +288,9 @@ void top(Resident actor, float sway, bool full) {
         ball({.139, .418, 0}, {.012, .024, .022}, GOLD, 7);
     }
 }
-void arm(Resident actor, float sign, V shoulder, V hand, bool full) {
+void arm(Resident actor, float sign, V shoulder, V hand, bool full, bool cradle = false, float hug = 0) {
     bool longSleeve = actor.role == PORTER;
-    V elbow = joint(shoulder, hand, .325f, V(-.43, -1, .43 * sign));
+    V elbow = joint(shoulder, hand, .325f, V(-.43, -1, (.43 + 1.12 * hug) * sign));
     V cuff = between(shoulder, elbow, .78f), wrist = between(elbow, hand, .79f);
     int n = full ? 9 : 6;
     int color = longSleeve ? actor.coat : SKIN;
@@ -272,14 +300,20 @@ void arm(Resident actor, float sign, V shoulder, V hand, bool full) {
     cone(cuff, between(shoulder, elbow, .696f), .104, .101, actor.trim, n);
     ball(elbow, V(.062), color, n);
     cone(elbow, wrist, .065, longSleeve ? .057 : .036, color, n);
-    cone(wrist, hand, .035, .046, SKIN, n);
-    ball(hand, {.057, .044, .043}, SKIN, n);
+    bool lead = actor.role == CHILD || actor.role == MOTHER;
+    brit::handForm(lead   ? 3
+                   : full ? 2
+                          : 1,
+                   hand, wrist, sign, SKIN, V(0), cradle ? .46f : .295f + .16f * hug, cradle);
     if (full) {
         cone(wrist, between(elbow, hand, .729f), longSleeve ? .059 : .041, longSleeve ? .061 : .047,
              longSleeve ? WHITE : GOLD, n);
-        for (int i = -1; i <= 2; ++i)
-            rod(hand + V(.031, 0, i * .013), hand + V(.076, .019, i * .014), .009, SKIN, 4);
-        rod(hand + Y * .035f, hand + V(.034, .057, -sign * .028), .014, SKIN, 5);
+        if (lead) {
+            V d = unitVec(hand - elbow);
+            cone(wrist, wrist + .006f * d, .042, .042, GOLD, 12);
+            cone(wrist + .012f * d, wrist + .016f * d, .041, .041, GOLD, 12);
+            ball(wrist + Z * (.039f * sign), V(.009), RED, 9);
+        }
     }
 }
 void fruit(V center) {
@@ -295,11 +329,13 @@ void fruit(V center) {
     tri({.002, .073, .008}, {-.049, .104, .016}, {-.05, .084, -.01}, NAVY);
 }
 void person(Resident actor, V pos, float yaw, float height, float phase = 0, float walk = 0,
-            bool full = false, float reprise = -1, bool holding = false) {
+            bool full = false, float reprise = -1, bool holding = false, float look = 0, float cuddle = 0) {
     Scope resident(pos, yaw, height);
     bool mom = actor.role == MOTHER, young = actor.role == CHILD;
     float variation = sin(t * 2.78f + actor.key * 1.73f);
     float wave = sin(t * 4.33f + actor.key);
+    float hurry = brit::unit(walk - 1.f);
+    walk = brit::unit(walk);
     float stride = sin(phase) * walk;
     float reach = ease(8.16, 9.36) * (1 - ease(9.62, 10.48));
     float childReach = ease(8.55, 9.39);
@@ -310,45 +346,92 @@ void person(Resident actor, V pos, float yaw, float height, float phase = 0, flo
                  : young              ? .107f * walk
                  : actor.role == SELL ? .107f + .106f * variation
                                       : .034f * walk + .015f * variation;
+    if (reprise >= 0) {
+        reach = 0;
+        lean = .047f + .24f * hurry + .052f * walk + .017f * variation + (mom ? .376f : .106f) * cuddle;
+    }
     float bounce = -.042f * stride * stride + .008f * wave;
     V hip(0, .949f + bounce - (mom ? .106f * reach : 0), .016f * stride);
+    if (reprise >= 0)
+        hip += V((mom ? .078f : .136f) * cuddle, (mom ? -.138f : -.022f) * cuddle, 0);
+    auto g = mocap::sample(phase - PI * .5f, false, mom ? 1.41f : 1.34f);
+    // Preserve continuity as the gait changes from a walk to a run.
+    if (hurry > 0) {
+        auto jog = mocap::sample(phase - PI * .5f, true, 2.40f);
+        g.hips = between(g.hips, jog.hips, hurry);
+        g.lean += hurry * (jog.lean - g.lean);
+        g.yaw += hurry * (jog.yaw - g.yaw);
+        g.roll += hurry * (jog.roll - g.roll);
+        g.swing += hurry * (jog.swing - g.swing);
+        for (int i = 0; i < 2; ++i) {
+            auto &a = g.feet[i];
+            const auto &b = jog.feet[i];
+            a.ankle = between(a.ankle, b.ankle, hurry);
+            a.knee = between(a.knee, b.knee, hurry);
+            a.hip = between(a.hip, b.hip, hurry);
+            a.pitch += hurry * (b.pitch - a.pitch);
+        }
+    }
+    float move = walk * (1.f - cuddle);
+    hip = between(hip, g.hips, move);
+    lean = lean + (g.lean + .051f * hurry - lean) * move;
+    float sway = g.yaw * move;
+    float roll = g.roll * move;
+    V knees[2], ankles[2];
     for (float s : {-1.f, 1.f}) {
-        float lift = walk * max(0.f, cos(phase) * s);
-        V foot(s * (stride * .335f + .114f * (1 - walk)), .083f + .137f * lift, s * .114f);
-        V thigh = hip + Z * (s * .09f);
-        V knee = joint(thigh, foot, .453f, {1, 0, .12f * s});
+        auto p = g.leg(s);
+        V foot = between(V(.108f * s, .083f, .114f * s), p.ankle - Y * .045f, move);
+        float pitch = p.pitch * move;
+        foot.y = max(brit::footFloor(pitch), foot.y);
+        V thigh = between(hip + Z * (s * .09f), p.hip, move);
+        V knee = between(joint(thigh, foot, .454f, {1, 0, .11 * s}), p.knee, .72f * move);
+        knees[s > 0] = knee - hip;
+        ankles[s > 0] = foot - hip;
         int kneeInk = actor.role == PORTER ? INK : actor.dress ? actor.coat : SKIN;
         if (!actor.dress) {
-            cone(thigh, knee, .096, .072, actor.role == PORTER ? LINEN : kneeInk, 7);
-            ball(knee, V(.074), kneeInk, 7);
-            cone(knee, foot, .068, .054, kneeInk, 7);
+            cone(thigh, knee, .096, .073, actor.role == PORTER ? LINEN : kneeInk, 9);
+            ball(knee, V(.074), kneeInk, 8);
         }
-        ball(foot + V(.049, -.038, 0), {.133, .048, .059}, actor.role == PORTER ? INK : WOOD, 7);
-        if (full && !actor.dress) {
-            rod(between(foot, knee, .135f), between(foot, knee, .181f), .062, BRONZE, 7);
-            rod(between(foot, knee, .255f), between(foot, knee, .298f), .065, BRONZE, 7);
+        V calf = between(knee, foot, .32f);
+        if (!actor.dress)
+            cone(knee, calf, .065, .072, kneeInk, 8);
+        else
+            calf = between(knee, foot, .715f);
+        // A raised leg remains inside the folds above the hem.
+        if (actor.dress && foot.y > .164f)
+            calf = between(knee, foot, .46f);
+        cone(calf, foot, .072, .045, actor.dress ? SKIN : kneeInk, 9);
+        brit::shoe(full ? 2 : 1, foot, pitch, actor.role != PORTER);
+        if (full && actor.role != PORTER) {
+            rod(between(foot, knee, .141f), between(foot, knee, .178f), .059, BRONZE, 7);
+            rod(between(foot, knee, .262f), between(foot, knee, .303f), .061, BRONZE, 7);
         }
     }
     {
         Scope cloth(hip);
-        robe(actor, stride, walk, full, variation);
+        robe(actor, stride, walk + hurry, full, variation, mom ? (reprise >= 0 ? cuddle : reach) : 0, knees,
+             ankles);
     }
     {
         Scope upper(hip);
         rotate(-lean, Z);
+        rotate(sway, Y);
+        rotate(roll, X);
         top(actor, wave, full);
         Scope head(V(.027, .718, 0));
         float nod = mom ? -.41f + .126f * reach : young ? .428f - .645f * learn + .14f * turn : .055f * wave;
         float glance = .107f * variation + (mom ? turn * .76f : young ? -.23f * after : .17f * wave);
         if (reprise >= 0) {
-            glance = .047f * variation;
-            nod = .186f + .134f * reprise + .023f * wave;
+            glance = .047f * variation - look;
+            nod = young ? .186f + .134f * reprise - .22f * hurry - .13f * cuddle
+                        : -.17f + .13f * hurry - .30f * cuddle;
+            nod += .023f * wave;
         }
         face(actor, full, glance, nod + .42f * lean);
     }
     for (float s : {-1.f, 1.f}) {
-        V shoulder = hip + brit::turn({.01, .449, s * .198}, -lean);
-        V hand = hip + V(.094 - .24 * s * stride, -.122 + .037 * wave, s * .249);
+        V shoulder = brit::Pose{hip, -lean, sway, roll}.upper({.01, .449, s * .198});
+        V hand = hip + V(.094 + g.swing * .24f * move * s, -.122 + .037 * wave, s * .249);
         if (actor.role == SELL || actor.role == BROWSE || actor.role == HELPER) {
             float flow = .5f + .5f * sin(t * 2.f + actor.key * 3.5f + s);
             hand = hip + V(.29 + .146 * flow, .086 + .33 * flow * flow, .26 * s + .089 * variation);
@@ -381,21 +464,44 @@ void person(Resident actor, V pos, float yaw, float height, float phase = 0, flo
             hand = between(hand, V(.308, 1.271 + .031f * wave, -.062), after);
         }
         if (reprise >= 0) {
-            if (s > 0)
-                hand = between({.302, 1.275, .057}, {.56, 1.573, .158}, reprise);
-            else
-                hand = between({.304, 1.269, -.062}, {.404, 1.369, -.098}, reprise);
+            V free = hip + V(.124 + (.274 + .124 * hurry) * s * g.swing * move,
+                             -.092 + .041 * wave + .314 * hurry + .142 * s * g.swing * hurry,
+                             s * (.263 + .147 * hurry));
+            if (mom) {
+                V raised = s > 0 ? V(.568, 1.184, .11) : V(.478, 1.292, -.24);
+                hand = between(free, raised, reprise);
+                hand = between(hand, V(.537, 1.05, s * .164), cuddle);
+            } else {
+                V raised = s > 0 ? V(.56, 1.573, .158) : V(.404, 1.369, -.098);
+                V resting = s > 0 ? V(.302, 1.275, .057) : V(.304, 1.269, -.062);
+                hand = between(holding ? resting : free, raised, reprise);
+                hand = between(hand, V(.687, 1.176, s * .243), cuddle);
+            }
+            hand.z += s * .096f * sin(PI * cuddle);
         }
         bool showFruit =
             reprise >= 0 ? (holding && s > 0) : ((mom && s < 0 && t < 9.5f) || (young && s > 0 && t >= 9.5f));
         if (showFruit) {
             Scope fruitFrame(hand + Y * (.081f / height), -yaw, 1 / height);
-            fruit(V(0));
+            if (heldProp) heldProp();
+            else fruit(V(0));
         }
-        arm(actor, s, shoulder, hand, full);
+        bool cupped = showFruit || (young && s < 0 && (holding || (reprise < 0 && t >= 9.3f))) ||
+                      (reprise >= 0 && reprise > .65f && cuddle < .15f);
+        arm(actor, s, shoulder, hand, full, cupped, cuddle);
     }
 }
 // Return to the child after the bell. Neutral yaw faces the sea (-X).
+void kid(V feet, float yaw, float phase, float gait, float reach, bool holding, float look, float cuddle) {
+    Scope callback(feet, yaw);
+    scaleBy({-1, 1, 1});
+    person({17, GOLD, WINE, false, CHILD}, V(0), 0, .702, phase, gait, true, reach, holding, look, cuddle);
+}
+void mother(V feet, float yaw, float phase, float gait, float reach, float look, float cuddle) {
+    Scope callback(feet, yaw);
+    scaleBy({-1, 1, 1});
+    person({19, WHITE, RED, true, MOTHER}, V(0), 0, .951, phase, gait, true, reach, false, look, cuddle);
+}
 void child(V feet, float yaw, float reach, bool holding) {
     Scope callback(feet, yaw);
     scaleBy({-1, 1, 1});

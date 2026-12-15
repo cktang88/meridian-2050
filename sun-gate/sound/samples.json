@@ -334,5 +334,109 @@
  "ten": [
   "VSCO 1 Percussion/drums/tenor/tenor_lower/tenor_f_1.wav",
   "d01b47f59e05076c1f14e2eb7ce41f59f89db47d"
+ ],
+ "ob-A#2": [
+  "Woodwinds/Oboe/Vib/Oboe_Vib_A#2_v1_Main.wav",
+  "8123a9c433d1c021b708f6cf71561755f70799cb"
+ ],
+ "ob-D3": [
+  "Woodwinds/Oboe/Vib/Oboe_Vib_D3_v1_Main.wav",
+  "7aeb7ee276ed4d2beb0a23809c9172dbd60e19cc"
+ ],
+ "ob-F3": [
+  "Woodwinds/Oboe/Vib/Oboe_Vib_F3_v1_Main.wav",
+  "87e942dcb4b42530959fa73fa2f9136af9d53214"
+ ],
+ "ob-A#3": [
+  "Woodwinds/Oboe/Vib/Oboe_Vib_A#3_v1_Main.wav",
+  "11e415092b541e1b50288f8b6f6adab99bf78cad"
+ ],
+ "ob-D4": [
+  "Woodwinds/Oboe/Vib/Oboe_Vib_D4_v1_Main.wav",
+  "e6b7ae503ea74955306ab9daa98a47a5e9f829d9"
+ ],
+ "ob-F4": [
+  "Woodwinds/Oboe/Vib/Oboe_Vib_F4_v1_Main.wav",
+  "9deac7dbdfc715dd85fbef34d904eb271d20370f"
+ ],
+ "cl-F2": [
+  "Woodwinds/Clarinet/susLong/DCClar_susLong_F2_v1_rr1_sum.wav",
+  "a8b913d7e923c58f150e757f1748da37c80587b4"
+ ],
+ "cl-A#2": [
+  "Woodwinds/Clarinet/susLong/DCClar_susLong_A#2_v1_rr1_sum.wav",
+  "c02251ea67183260dd5f3b4cca97eeb0e8f23bed"
+ ],
+ "cl-D3": [
+  "Woodwinds/Clarinet/susLong/DCClar_susLong_D3_v1_rr1_sum.wav",
+  "8f3f973a0d69c3c721f1eb8b27f208c80bd17ceb"
+ ],
+ "cl-F3": [
+  "Woodwinds/Clarinet/susLong/DCClar_susLong_F3_v1_rr1_sum.wav",
+  "31ac755ac1dff319c409505d26706d9851bb7e92"
+ ],
+ "cl-A#3": [
+  "Woodwinds/Clarinet/susLong/DCClar_susLong_A#3_v1_rr1_sum.wav",
+  "f8db827226f661779d8965737fa0850d8275be9a"
+ ],
+ "cl-D4": [
+  "Woodwinds/Clarinet/susLong/DCClar_susLong_D4_v1_rr1_sum.wav",
+  "c3284691eb2dfe4f1be1b116b804a2e41062bb9c"
+ ],
+ "pizz-G2": [
+  "Strings/Viola Section/pizz/ViolaEns_pizz_G2_v1_rr1.wav",
+  "c6f1fcf03c6e58a8271de5241f9ebba587fde53f"
+ ],
+ "pizz-B2": [
+  "Strings/Viola Section/pizz/ViolaEns_pizz_B2_v1_rr1.wav",
+  "cb78e06a28de6cef9418c397ad888c9c0c08d44e"
+ ],
+ "pizz-D3": [
+  "Strings/Viola Section/pizz/ViolaEns_pizz_D3_v1_rr1.wav",
+  "215c51dec2a5a182f19c652e82a5f7214f964f0d"
+ ],
+ "pizz-F3": [
+  "Strings/Viola Section/pizz/ViolaEns_pizz_F3_v1_rr1.wav",
+  "410d464cf9c4aaba28bc8f03209ff1381fb1122f"
+ ],
+ "pizz-A3": [
+  "Strings/Viola Section/pizz/ViolaEns_pizz_A3_v1_rr1.wav",
+  "9e79655db650ba68cb3d0394044bb01eb0625761"
+ ],
+ "mute-A#1": [
+  "Brass/F Horn/mute/MOHorn_mute_A#1_v1_1.wav",
+  "15bf6eaf150f8c82cceb900bf6d5c0620739f55c"
+ ],
+ "mute-F2": [
+  "Brass/F Horn/mute/MOHorn_mute_F2_v1_1.wav",
+  "a99603eb8d6dd98dc46621d860268522c733a5af"
+ ],
+ "mute-C3": [
+  "Brass/F Horn/mute/MOHorn_mute_C3_v1_1.wav",
+  "9d1099482cc16eeb718861c5c16a1af4ac549164"
+ ],
+ "mute-D#3": [
+  "Brass/F Horn/mute/MOHorn_mute_D#3_v1_1.wav",
+  "00e567776c4d4c10ca14283c6df3e9296db1a284"
+ ],
+ "scrape": [
+  "Percussion/gongscrape_mf.wav",
+  "77c8f7da3ff9865dd3be1ffb5e010b47b0d41f1b"
+ ],
+ "roll": [
+  "Percussion/susCymb1-cresc-Median_v1.wav",
+  "0e1de2b7a87d8873f177e123c6bb74436a236c0c"
+ ],
+ "rumble": [
+  "Percussion/bassdrum_rub3_v1.wav",
+  "022b7d822397e9b2a8a445bfdeab1a427def2055"
+ ],
+ "pizz-E2": [
+  "Strings/Viola Section/pizz/ViolaEns_pizz_E2_v1_rr1.wav",
+  "0e6395ddd69d3181dc79d4e0d8892d5f87e25c60"
+ ],
+ "wood": [
+  "Percussion/LogDrumLo_MedM_v3_rr1_Sum.wav",
+  "45df3307b66e64ce44c6d5a622f1009f61baca14"
  ]
 }
