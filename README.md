@@ -1,9 +1,9 @@
 # Meridian 2050
 
-| [Explore Relay Plaza](https://cktang88.github.io/meridian-2050/) | [Play Night Walk](https://cktang88.github.io/meridian-2050/night-street/) | [Watch The Sun Gate](https://cktang88.github.io/meridian-2050/sun-gate/) |
-|:---:|:---:|:---:|
-| [![Neon signs and a blue projection above a rain-soaked plaza](studies/demos/relay-plaza.jpg)](https://cktang88.github.io/meridian-2050/) | [![A parked car under the streetlights on a suburban road](studies/demos/night-walk.jpg)](https://cktang88.github.io/meridian-2050/night-street/) | [![Asteria’s classical waterfront, temples and amphitheatre](studies/demos/sun-gate.jpg)](https://cktang88.github.io/meridian-2050/sun-gate/) |
-| [Guided walk](https://cktang88.github.io/meridian-2050/?walk) · [Build](https://github.com/cktang88/meridian-2050/tree/site-build) | [Photo comparison](https://cktang88.github.io/meridian-2050/night-street/Compare.html) · [Source](https://github.com/cktang88/meridian-2050/tree/night-street) | [Storyboard](https://cktang88.github.io/meridian-2050/sun-gate/boards.html) · [Source](https://github.com/cktang88/meridian-2050/tree/sun-gate/sun-gate) |
+| [Explore Relay Plaza](https://cktang88.github.io/meridian-2050/) | [Play Night Walk](https://cktang88.github.io/meridian-2050/night-street/) | [Watch The Sun Gate](https://cktang88.github.io/meridian-2050/sun-gate/) | [Explore the Milky Way](https://cktang88.github.io/meridian-2050/stars/) |
+|:---:|:---:|:---:|:---:|
+| [![Neon signs and a blue projection above a rain-soaked plaza](studies/demos/relay-plaza.jpg)](https://cktang88.github.io/meridian-2050/) | [![A parked car under the streetlights on a suburban road](studies/demos/night-walk.jpg)](https://cktang88.github.io/meridian-2050/night-street/) | [![Asteria’s classical waterfront, temples and amphitheatre](studies/demos/sun-gate.jpg)](https://cktang88.github.io/meridian-2050/sun-gate/) | [![The Milky Way above Half Dome](https://raw.githubusercontent.com/cktang88/meridian-2050/stars/stars/poster.webp)](https://cktang88.github.io/meridian-2050/stars/) |
+| [Guided walk](https://cktang88.github.io/meridian-2050/?walk) · [Build](https://github.com/cktang88/meridian-2050/tree/site-build) | [Photo comparison](https://cktang88.github.io/meridian-2050/night-street/Compare.html) · [Source](https://github.com/cktang88/meridian-2050/tree/night-street) | [Storyboard](https://cktang88.github.io/meridian-2050/sun-gate/boards.html) · [Source](https://github.com/cktang88/meridian-2050/tree/sun-gate/sun-gate) | [Guided flight](https://cktang88.github.io/meridian-2050/stars/?fly) · [Source](https://github.com/cktang88/meridian-2050/tree/stars/stars) |
 
 ## Relay Plaza
 
