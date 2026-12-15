@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -20,29 +20,40 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm run build
-      - run: npx playwright install chromium --with-deps
+      - run: npx playwright install chromium --only-shell
       - run: npm run check
+      - run: cp -r frames dist/ && cp package-lock.json dist/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: review-frames
           path: frames/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-artifact@v4
         with:
+          name: static-site
           path: dist
-  publish:
+          include-hidden-files: true
+  package:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
-      pages: write
-      id-token: write
-      contents: read
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: write
     steps:
-      - uses: actions/configure-pages@v5
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          enablement: true
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          name: static-site
+          path: dist
+      - name: Store the complete, tested site on the site-build branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          parents=()
+          if git ls-remote --exit-code origin refs/heads/site-build; then
+            git fetch origin refs/heads/site-build
+            parents=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          git add --force dist
+          tree=$(git write-tree --prefix=dist/)
+          snapshot=$(git commit-tree "$tree" "${parents[@]}" -m "Build Meridian from $GITHUB_SHA")
+          git push origin "$snapshot:refs/heads/site-build"

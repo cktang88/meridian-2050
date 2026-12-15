@@ -24,7 +24,7 @@ try{
     await page.evaluate(async args=>{await window.renderAt(...args)},[t,v,m])
     await page.waitForTimeout(300)
     const image=await page.screenshot({path:'frames/'+name+'.jpg',quality:92,type:'jpeg'})
-    console.log(name,t,image.length)
+    console.log(name,t,image.length,await page.getAttribute("body","data-ready"))
     assert(image.length>11000,'Unexpectedly small canvas capture')
     checks.add(createHash('sha256').update(image).digest('hex'))
   }
