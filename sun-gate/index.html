@@ -4,33 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1c1917">
-<title>The Sun Gate — Asteria, 1805</title>
-<meta name="description" content="A lost British fleet sails into a city raised by two empires. An original animated short set in the Aegean in 1805.">
-<meta property="og:image" content="https://cktang88.github.io/meridian-2050/sun-gate/poster.jpg">
+<title>The Sun Gate — Director’s Cut</title>
+<meta property="og:title" content="The Sun Gate — Director’s Cut">
+<meta name="description" content="British sailors leave their children in the Graeco-Roman port of Asteria for one night. When the fleet returns, forty-six years have passed ashore.">
+<meta property="og:image" content="https://cktang88.github.io/meridian-2050/sun-gate/poster.jpg?v=288">
 <link rel="icon" type="image/svg+xml" href="sun.svg">
-<link rel="preload" as="image" href="poster.jpg">
+<link rel="preload" as="image" href="poster.jpg?v=288">
 <link rel="preload" as="font" type="font/ttf" href="Cinzel.ttf" crossorigin>
 <style>
 @font-face{font-family:Cinzel;src:url(Cinzel.ttf);font-display:swap;font-weight:400 900}
 :root{color-scheme:dark;--rust:#982c19;--cream:#f4e8c5;--gold:#d6ad72;--line:#bba6794f;--label:normal 600 clamp(11px,.86vw,15px)/1.5 Arial,sans-serif}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:#1b1816;color:var(--cream);font:18px/1.55 Georgia,serif}
 a,button{color:inherit;cursor:pointer;text-decoration:none}
 button{border:0;padding:0;background:none;font:inherit}
-button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #c67545;outline-offset:5px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:5px}
+.cover button:focus-visible{outline:3px solid #1a1613;outline-offset:6px}
 a:hover{text-decoration:underline;text-underline-offset:.3em}
 h1,h2,p,figure{margin:0}
 h1,h2{font-family:Cinzel,Georgia,serif;font-weight:500;line-height:1.03}
 small,.tag,.cta,.meta,figcaption,summary,.save{font:var(--label);text-transform:uppercase;letter-spacing:.17em}
-.screen{position:relative;width:min(100%,200svh);margin:auto;aspect-ratio:2;background:#0e0c0a;isolation:isolate}
+.screen{position:relative;width:100%;width:min(100%,200svh);margin:auto;aspect-ratio:2;background:#0e0c0a;isolation:isolate}
 video,.cover{position:absolute;inset:0;width:100%;height:100%}
-video{display:block}
-.cover{display:flex;align-items:center;background:#e6dabb url('poster.jpg') center/cover;color:#2b211a;z-index:1;transition:opacity .3s}
+video{display:block;object-fit:contain;background:#000}
+video:fullscreen{width:100%;height:100%;object-fit:contain}
+.cover{display:flex;align-items:center;background:#e6dabb url('poster.jpg?v=288') center/cover;color:#2b211a;z-index:1;transition:opacity .3s}
 .playing .cover{opacity:0;pointer-events:none}
 .cover article{width:51%;text-align:center;display:flex;align-items:center;flex-direction:column;gap:min(2.1vw,4.2vh)}
 .cover h1{font-size:min(7.75vw,15.5vh);letter-spacing:-.036em;word-spacing:.08em;text-transform:uppercase;line-height:.98}
 .cover h1 span{display:block;font-size:.38em;letter-spacing:.29em;margin:0 -.29em .25em 0;color:#7f281a}
 .crest{width:min(9.6vw,19vh);display:block}
+.actions{display:flex;gap:1.05rem;align-items:stretch}
+.actions button{min-height:44px}
+.expand{display:grid;place-items:center;color:var(--rust);border:1px solid currentColor;width:clamp(44px,3.5vw,64px);transition:background-color .23s}
+.expand svg{width:52%}
+.expand:hover{background:#982c1918}
 .cta{display:flex;align-items:center;gap:1.1em;background:var(--rust);color:#fff5dc;padding:1.22em 1.85em;transition:background-color .23s;outline:1px solid var(--rust);outline-offset:3px}
 .cta:hover{background:#6d1d10}
 .cta svg{width:1em;height:1em}
@@ -39,8 +48,16 @@ video{display:block}
 main,footer{width:90%;max-width:1536px;margin:auto}
 .intro{display:flex;align-items:center;justify-content:space-between;gap:3em;padding:2.6rem 0}
 .intro p{font-size:clamp(20px,1.75vw,31px);line-height:1.4;max-width:56ch;text-wrap:pretty}
-.save{display:flex;gap:.7em;align-items:center;color:var(--gold);white-space:nowrap}
+.save{display:flex;min-height:44px;gap:.7em;align-items:center;color:var(--gold);white-space:nowrap}
 .save svg{width:1.6em}
+.downloads{display:flex;gap:1.65rem;align-items:center;flex-wrap:wrap;position:relative;flex-shrink:0}
+.downloads button:hover{text-decoration:underline;text-underline-offset:.3em}
+.downloads output{width:100%;position:absolute;top:100%;font:14px/1.3 Georgia,serif;color:#dec29a}
+.downloads progress{width:100%;height:4px;position:absolute;top:90%;accent-color:var(--gold)}
+#original:not([hidden])~.save,#ready:not([hidden])~.save{color:#e7dabb;letter-spacing:.12em;font-weight:500}
+@media(max-width:1200px){.downloads{gap:.25em;flex-direction:column;align-items:flex-start}}
+@media(max-width:800px){.downloads{gap:.15rem 1.35rem;flex-direction:row;width:100%}}
+@media(max-width:480px){.downloads{gap:.15rem 1rem}.downloads .save{font-size:10px;letter-spacing:.1em}}
 .marks{border-top:1px solid var(--line);padding:2.3em 0 3em}
 .tag{color:var(--gold);font-weight:500}
 h2.tag{display:flex;align-items:center;gap:1.2em;margin-bottom:2em}
@@ -59,12 +76,22 @@ details[open] summary:after{content:"−"}
 figure img{display:block;width:100%;height:auto}
 figcaption{color:#dec29a;padding:1.2em 0 2.6em;line-height:1.8}
 nav,footer{display:flex;align-items:center;gap:1.5em;flex-wrap:wrap;padding-bottom:2rem}
-nav a{border-bottom:1px solid var(--line)}
+nav a{border-bottom:1px solid var(--line);padding:.4em 0}
+.failed{margin-top:1.2em;color:var(--gold)}
+.failed a{text-decoration:underline;text-underline-offset:.25em}
 footer{justify-content:space-between;color:#b3a08c;font-size:15px}
 footer small{font-size:10px}
 @media(max-width:800px){
  .cover article{gap:2vw}.cta{font-size:10px;padding:.9em 1.25em}
+ nav{gap:.6em 1.5em}
  .intro{flex-direction:column;gap:1.2em;align-items:flex-start;padding:1.8em 0}.shots{grid-template-columns:1fr 1fr;gap:1.55em 4vw}.marks{padding:1.6em 0 2em}
+}
+@media(max-width:800px),(max-height:380px){
+ .meta .location{display:none}
+}
+@media(max-width:500px) and (orientation:landscape),(max-height:240px) and (orientation:landscape){
+ .cover article{gap:2.5vw}.crest,.meta{display:none}.actions{gap:.65rem}
+ .cta{font-size:9px;padding:.9em}
 }
 @media(max-width:600px) and (orientation:portrait){
  .screen:not(.playing){aspect-ratio:1/1.32}
@@ -74,39 +101,58 @@ footer small{font-size:10px}
  .cover h1{font-size:13.8vw;letter-spacing:-.035em}
  .cover h1 span{color:#ffe9ab;font-size:.34em}
  .crest{display:none}.meta{bottom:3.6%;color:var(--gold);font-size:9px}
- .meta i{background:var(--gold)}.cta{padding:1.12em 1.66em;font-size:11px}
+ .meta .location{display:block}.meta i{background:var(--gold)}
+ .actions{gap:1.25rem}.expand{color:var(--gold)}.expand:hover{background:#d6ad7218}
+ .cover button:focus-visible{outline-color:var(--gold)}
+ .cta{padding:1.12em 1.66em;font-size:11px}
  .intro{padding:1.6em 0}.intro p{font-size:20px}footer{gap:.8em}
+}
+@media(max-width:359px){
+ .meta .location{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<noscript><style>.screen:not(.playing){aspect-ratio:2}.cover,.marks{display:none}</style></noscript>
 </head>
 <body>
 <header class="screen" id="screen">
-<video id="film" controls playsinline preload="metadata" poster="poster.jpg" aria-label="The Sun Gate, animated short film">
-<source src="the-sun-gate.mp4" type="video/mp4">
-<track src="sound.vtt" kind="captions" srclang="en" label="English">
+<video id="film" controls playsinline preload="none" poster="poster.jpg?v=288" aria-label="The Sun Gate, director’s cut">
+<source src="the-sun-gate.mp4?v=288" type="video/mp4">
+<track src="sound.vtt?v=288" kind="captions" srclang="en" label="English">
 </video>
 <div class="cover" id="cover">
 <article>
 <img src="sun.svg" alt="" class="crest">
 <h1><span>The</span>Sun Gate</h1>
-<button class="cta" id="play"><svg viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1 0L12 7 1 14Z"/></svg>Play film</button>
-<div class="meta">Asteria, 1805 <i></i> 1 min 23 sec</div>
+<div class="actions">
+<button class="cta" id="play" aria-controls="film"><svg viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1 0L12 7 1 14Z"/></svg><span>Play film</span></button>
+<button class="expand" id="expand" aria-controls="film" aria-label="Play in full screen" title="Play in full screen" hidden>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg>
+</button>
+</div>
+<div class="meta"><span class="location">Asteria, 1805</span><i class="location"></i>Director’s cut <i></i> 4 min 48 sec</div>
 </article>
 </div>
 </header>
 <main>
+<p class="failed" role="status" hidden>The film couldn’t load. <a href="the-sun-gate.mp4?v=288">Open the MP4 directly.</a></p>
 <section class="intro" aria-label="Synopsis">
-<p>In 1805, a British fleet lost at sea for forty-six years sails into the harbour of Asteria. In the market, a child hears the bells.</p>
-<a class="save" download href="the-sun-gate.mp4"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M11 1V15M5 9L11 15L17 9M2 14V20H20V14"/></svg>Download film</a>
+<p>In 1759, British sailors leave their children in Asteria for one night. When the fleet comes back for them, forty-six years have passed ashore.</p>
+<div id="download" class="downloads">
+<button class="save" id="original" hidden><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M11 1V15M5 9L11 15L17 9M2 14V20H20V14"/></svg><span>Download full MP4</span></button>
+<a class="save" id="ready" hidden download="The Sun Gate.mp4"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M11 1V15M5 9L11 15L17 9M2 14V20H20V14"/></svg>Save MP4 again</a>
+<a class="save" id="compact" download="The Sun Gate - Compact.mp4" href="the-sun-gate.mp4?v=288"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M11 1V15M5 9L11 15L17 9M2 14V20H20V14"/></svg><span>Download film</span></a>
+<progress id="progress" hidden aria-label="Preparing full-quality film"></progress>
+<output id="downloadStatus"></output>
+</div>
 </section>
 <section class="marks">
 <h2 class="tag">Select a scene</h2>
 <div class="shots">
-<button class="shot" data-seek="0"><img src="city.jpg" alt=""><span>The capital</span><small>00:00</small></button>
-<button class="shot" data-seek="22"><img src="fleet.jpg" alt=""><span>The lost fleet</span><small>00:22</small></button>
-<button class="shot" data-seek="32"><img src="scarlet.jpg" alt=""><span>The redcoats</span><small>00:32</small></button>
-<button class="shot" data-seek="49"><img src="battle.jpg" alt=""><span>The defence</span><small>00:49</small></button>
+<button class="shot" data-seek="0"><img src="city.jpg?v=288" alt=""><span>The capital</span><small>00:00</small></button>
+<button class="shot" data-seek="52"><img src="fleet.jpg?v=288" alt=""><span>The lost fleet</span><small>00:52</small></button>
+<button class="shot" data-seek="88"><img src="scarlet.jpg?v=288" alt=""><span>The redcoats</span><small>01:28</small></button>
+<button class="shot" data-seek="146"><img src="battle.jpg?v=288" alt=""><span>The defence</span><small>02:26</small></button>
 </div>
 </section>
 <details class="book">
@@ -114,38 +160,22 @@ footer small{font-size:10px}
 <figure><a href="asteria.png"><img loading="lazy" src="asteria.png" width="1774" height="887" alt="Painted study of the guardian above the harbour, with an aqueduct crossing the mountain valley"></a>
 <figcaption>Harbour of Asteria &nbsp; / &nbsp; Concept painting</figcaption></figure>
 <nav aria-label="Production notes">
-<a href="boards.html">Storyboard</a>
+<a href="boards.html?v=288">Storyboard</a>
+<a href="story.html?v=288">Story transcript</a>
+<a href="https://github.com/cktang88/meridian-2050/blob/sun-gate/sun-gate/JURY.md">Screening report · spoilers</a>
 <a download href="asteria.glb">City model ↓</a>
 <a download href="cast.glb">Cast models ↓</a>
 <a href="https://github.com/cktang88/meridian-2050/blob/sun-gate/sun-gate/CAMERA.md">Camera book</a>
+<a href="https://github.com/cktang88/meridian-2050/blob/sun-gate/sun-gate/ACTION.md">Action studies</a>
+<a href="https://github.com/cktang88/meridian-2050/blob/sun-gate/sun-gate/MOTION.md">Character animation</a>
 <a href="https://github.com/cktang88/meridian-2050/blob/sun-gate/sun-gate/REFERENCES.md">Visual references</a>
 <a href="https://github.com/cktang88/meridian-2050/tree/sun-gate/sun-gate/sound">Score</a>
 <a href="https://github.com/cktang88/meridian-2050/tree/sun-gate/sun-gate/briefs">Artist briefs</a>
 </nav></details>
-<noscript><p><a href="the-sun-gate.mp4">Watch the full film</a></p></noscript>
+<noscript><p><a href="the-sun-gate.mp4?v=288">Watch the full film</a></p></noscript>
 </main>
 <footer><small>The Sun Gate &nbsp; / &nbsp; MMXXVI</small><a href="https://github.com/cktang88/meridian-2050/tree/sun-gate/sun-gate">Production files ↗</a></footer>
-<script>
-const film=document.getElementById('film'), stage=document.getElementById('screen'), cover=document.getElementById('cover');
-function view(active){
- stage.classList.toggle('playing',active);
- cover.inert=active;
- film.inert=!active;
-}
-function run(time){
- view(true);
- stage.scrollIntoView({block:'start'});
- film.currentTime=time;
- film.play().catch(()=>{film.controls=true});
- film.focus({preventScroll:true});
-}
-view(false);
-document.querySelector('#play').onclick=()=>run(0);
-document.querySelectorAll('.shot').forEach(button=>button.onclick=()=>run(+button.dataset.seek));
-film.onended=()=>{view(false);document.querySelector('#play').focus({preventScroll:true})};
-film.onplay=()=>view(true);
-const seek=new URLSearchParams(location.search).get('at');
-if(seek!==null && +seek>=0 && +seek<83)run(+seek);
-</script>
+<script defer src="vendor/hls.js-1.7.5/hls.light.min.js"></script>
+<script defer src="player.js?v=288"></script>
 </body>
 </html>
