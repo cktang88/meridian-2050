@@ -1,3 +1,5 @@
+import { stage, reveal, showFailure, checkFirstRender } from './arrival.js'
+import { packBulbs } from './lightBank.js'
 import { transport, loadTransport } from './transport.js'
 import { readProbes, groundLight, reflectionsAtCars } from './probes.js'
 import { wide, tight, referenceCamera } from './calibration.js'
@@ -40,14 +42,19 @@ import { houses } from './houses.js'
 import { sky, utilities, relight, seconds } from './lighting.js'
 const params = new URLSearchParams(location.search),
   still = params.has('still')
-const renderer = new T.WebGPURenderer({ forceWebGL: params.has('gl'), antialias: false })
-const [probes, grade, radiance] = await Promise.all([
-  readProbes(),
-  groundLight(),
-  loadTransport(),
-  renderer.init(),
-  measure(),
-])
+// Safari and iOS browsers share WebKit's graphics stack. Prefer its GL
+// backend for these complex physical materials, including on WebGPU devices.
+const webkit =
+  /AppleWebKit/.test(navigator.userAgent) &&
+  (/iPhone|iPad|iPod|Version\/.*Safari/.test(navigator.userAgent) || /Apple/.test(navigator.vendor))
+const forceWebGL = params.has('gl') || (webkit && !params.has('gpu'))
+window.addEventListener('error', showFailure)
+window.addEventListener('unhandledrejection', showFailure)
+await stage(7, 'Preparing the renderer')
+const renderer = new T.WebGPURenderer({ forceWebGL, antialias: false })
+await renderer.init()
+await stage(15, 'Loading materials and lighting')
+const [probes, grade, radiance] = await Promise.all([readProbes(), groundLight(), loadTransport(), measure()])
 console.log(renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2')
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
@@ -87,14 +94,20 @@ function frame(i = 1) {
   camera.updateProjectionMatrix()
 }
 frame(Number(params.get('view')))
+await stage(26, 'Building the street')
 sky()
 houses()
 utilities()
+await stage(39, 'Growing trees and hedges')
 plants()
+await stage(54, 'Assembling the vehicles')
 const startOfFleet = scene.children.length
 cars()
 reflectionsAtCars(scene.children.slice(startOfFleet), probes)
+await stage(66, 'Preparing pavement and grass')
 ground(grade)
+await stage(79, 'Setting up reflections')
+const syncBulbs = renderer.backend.isWebGPUBackend ? null : packBulbs(renderer, scene)
 console.log('built')
 const pipeline = new T.RenderPipeline(renderer),
   passNode = pass(scene, camera)
@@ -185,6 +198,7 @@ if (target) {
 }
 function render(dt = 0) {
   relight(camera, dt)
+  syncBulbs?.()
   trackSources(camera)
   lens.value = T.MathUtils.smoothstep(50 - camera.fov, 0, 26)
   pipeline.render()
@@ -195,8 +209,12 @@ if (still)
     seconds.value = t
     render()
   }
-render()
-document.querySelector('progress').remove()
+await stage(88, 'Compiling shaders')
+await checkFirstRender(renderer, render)
+await stage(96, 'Rendering the first frame')
+await reveal(renderer, still)
+window.removeEventListener('error', showFailure)
+window.removeEventListener('unhandledrejection', showFailure)
 window.ready = true
 console.log('ready', renderer.info.render.calls, renderer.info.render.triangles)
 const sound = ambience(),

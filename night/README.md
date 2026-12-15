@@ -37,7 +37,11 @@ The two framing presets are calibrated for a 4:3 viewport. Other shapes retain v
 
 ## Render and inspect
 
-Three.js uses WebGPU with a WebGL 2 fallback. Add `?gl` to force the fallback. TSL shades the sky and pavement, then combines a normal and material pass with screen-space reflections, ground-truth ambient occlusion, bloom, ACES tone mapping, FXAA and fine grain. Nearby lights use cached shadow maps. Screen-space rays are limited to visible surfaces. Two local HDR environment maps supply off-screen reflections for the silver sedan and white SUV. Other surfaces use a lower-cost shared sky and horizon. Street and porch lights are prioritized around the camera to limit shader cost. Lighting can change at the edge of a light's range. Interactive resolution adapts to frame time.
+Safari and iOS default to WebGL 2. Other browsers try WebGPU first. Use `?gl` to request WebGL 2 or `?gpu` to try WebGPU on Safari. On WebGL 2 a single TSL loop evaluates the unshadowed point lights. This keeps the material shaders smaller and retains the shadowed streetlights, paint, glass and pavement detail.
+
+The loading bar advances when setup stages finish. The percentage represents weighted stages and can pause during shader compilation. It reaches 100% after the GPU finishes the first frame. If WebGPU validation or WebGL shader linking fails on that frame, the loading screen offers the other renderer when available.
+
+TSL shades the sky and pavement, then combines a normal and material pass with screen-space reflections, ground-truth ambient occlusion, bloom, ACES tone mapping, FXAA and fine grain. Nearby lights use cached shadow maps. Screen-space rays are limited to visible surfaces. Two local HDR environment maps supply off-screen reflections for the silver sedan and white SUV. Other surfaces use a lower-cost shared sky and horizon. Street and porch lights are prioritized around the camera to limit shader cost. Lighting can change at the edge of a light's range. Interactive resolution adapts to frame time.
 
 The terrain, vehicle and planting modules use metre-scale coordinates. Positive Y is up. The primary camera faces approximately down negative Z. `reference/landmarks.json` stores hand-traced positions in the two 1280 × 960 reference frames, with the origin at top left. Dimensions, occluded surfaces, distances and the street beyond the photographed area are estimated.
 
@@ -50,11 +54,15 @@ npm test
 npm run build
 npx playwright install chromium --only-shell
 node input.check.js
+npx playwright install webkit
+node compat.check.js
 FILE=1 W=1280 npm run check -- 1 2 3 4 5 6
 FILE=1 WALK=1 W=768 PREFIX=walk npm run check
 FILE=1 GL=1 W=3840 npm run check -- 1
 FILE=1 GL=1 W=2560 npm run check -- 2
 ```
+
+The WebKit check opens the standalone file, records loading progress, saves `frames/loading.png` and `frames/webkit.png`, and measures the SUV doors, sedan roof, trunk, rear window and road. Set `URL` to check a served build. Linux WebKit uses a different graphics driver from Apple Safari.
 
 The ten walking views document the geometry inspection before the final double-sided shadow adjustment and lighting rebake. The WALK route in `route.js` turns thirty degrees each way, walks around the sedan and approaches the garage. It steps the regular movement and collision handlers at 60 Hz. Camera orientation is set independently at each stop. The commands use POSIX environment variable syntax. Still mode fixes the cloud clock and disables adaptive pixel scaling. The renderer writes PNGs in `frames/`. The software adapter may take several minutes per high-resolution frame. Set `CHROME` to use an existing Chromium executable. Without `FILE=1`, start the development server first.
 

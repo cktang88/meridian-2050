@@ -1,0 +1,78 @@
+// Exercise the shipped WebKit path, including the actual first-frame fence.
+// A successful render call alone does not guarantee all materials were drawn.
+import { webkit } from 'playwright'
+import { mkdir } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+
+const browser = await webkit.launch({ executablePath: process.env.WEBKIT_EXECUTABLE })
+try {
+  await mkdir('frames', { recursive: true })
+  const p = await browser.newPage({ viewport: { width: 832, height: 624 } })
+  p.setDefaultTimeout(480000)
+  const errors = []
+  p.on('pageerror', (error) => errors.push(error.message))
+  p.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+    console.log(message.type(), message.text().slice(0, 350))
+  })
+  await p.addInitScript(() => {
+    window.stages = []
+    new MutationObserver(() => {
+      const bar = document.querySelector('[role=progressbar]')
+      if (!bar) return
+      const value = Number(bar.getAttribute('aria-valuenow'))
+      if (window.stages.at(-1) !== value) window.stages.push(value)
+    }).observe(document, { attributes: true, childList: true, subtree: true })
+  })
+  const url = process.env.URL ? new URL(process.env.URL) : pathToFileURL('dist/Night-Walk.html')
+  url.searchParams.set('still', '')
+  await p.goto(url.href, { waitUntil: 'commit' })
+  await p.waitForFunction(() => window.stages.includes(15) || document.querySelector('#arrival a'))
+  await p.screenshot({ path: 'frames/loading.png' })
+  await p.waitForFunction(() => window.ready || document.querySelector('#arrival a'))
+  assert.deepEqual(errors, [])
+  const stages = await p.evaluate(() => window.stages)
+  console.log('Loading progress', stages)
+  assert.equal(stages.at(-1), 100)
+  assert.ok(stages.length >= 6 && stages.every((n, i) => i === 0 || n > stages[i - 1]))
+  assert.equal(await p.locator('#arrival').count(), 0)
+  const frame = await p.screenshot({ path: 'frames/webkit.png' })
+  const samples = await p.evaluate(
+    async (src) => {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = 1280
+      canvas.height = 960
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(img, 0, 0, 1280, 960)
+      function sample(x, y, w, h) {
+        const { data } = ctx.getImageData(x, y, w, h)
+        let sum = 0,
+          edges = 0
+        for (let i = 1; i < data.length; i += 4) {
+          sum += data[i]
+          if (Math.floor(i / 4) % w) edges += Math.abs(data[i] - data[i - 4])
+        }
+        return { level: sum / (w * h), contrast: edges / ((w - 1) * h) }
+      }
+      return {
+        suv: sample(900, 560, 94, 28),
+        trunk: sample(603, 612, 96, 7),
+        roof: sample(594, 567, 91, 6),
+        glass: sample(607, 582, 77, 14),
+        road: sample(112, 814, 390, 115),
+      }
+    },
+    'data:image/png;base64,' + frame.toString('base64'),
+  )
+  console.table(samples)
+  assert.ok(samples.suv.level > 135, 'SUV doors missing')
+  assert.ok(samples.roof.level > 80 && samples.trunk.level > 90, 'Sedan paint missing')
+  assert.ok(samples.glass.level > 12 && samples.glass.level < 80, 'Rear glass missing')
+  assert.ok(samples.road.level > 80 && samples.road.contrast > 4, 'Missing asphalt detail')
+} finally {
+  await browser.close()
+}

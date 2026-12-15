@@ -16,18 +16,95 @@
         display: block;
         cursor: pointer;
       }
-      progress {
+      #arrival {
         position: fixed;
-        left: 42%;
-        top: 50%;
-        width: 16%;
-        height: 2px;
-        accent-color: #ffe7c0;
+        inset: 0;
+        z-index: 1;
+        overflow: hidden;
+        display: grid;
+        place-items: end center;
+        background: #090c15;
+        color: #f8f4ed;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        transition: opacity 0.35s ease-in;
+      }
+      #arrival img {
+        position: absolute;
+        inset: -5%;
+        width: 110%;
+        height: 110%;
+        object-fit: cover;
+        filter: blur(10px);
+        opacity: 0.62;
+      }
+      #arrival::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, transparent 35%, #06080f55 58%, #06080ff2);
+      }
+      #arrival section {
+        position: relative;
+        z-index: 1;
+        margin-bottom: max(10vh, 52px);
+        width: min(380px, 78vw);
+        text-shadow: 0 1px 6px #02030a;
+      }
+      #arrival h1 {
+        font:
+          400 30px/1.2 Georgia,
+          serif;
+        margin: 0 0 20px;
+        letter-spacing: -0.02em;
+      }
+      #arrival .caption {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: #e9e4da;
+      }
+      #arrival output {
+        font-variant-numeric: tabular-nums;
+      }
+      #loading {
+        margin-top: 10px;
+        height: 4px;
+        border-radius: 4px;
+        overflow: hidden;
+        background: #ffffff38;
+      }
+      #loading::before {
+        content: '';
+        display: block;
+        height: 100%;
+        width: var(--filled, 0%);
+        background: #ffdeaa;
+      }
+      #arrival.done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #arrival a {
+        color: inherit;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #arrival {
+          transition: none;
+        }
       }
     </style>
   </head>
   <body>
-    <progress aria-label="Preparing the street"></progress>
+    <div id="arrival">
+      <img src="./review/arrival.jpg?inline" alt="" />
+      <section>
+        <h1>Night Walk</h1>
+        <div class="caption"><span role="status" id="stage">Loading the scene</span><output>0%</output></div>
+        <div id="loading" role="progressbar" aria-labelledby="stage" aria-valuenow="0"></div>
+      </section>
+    </div>
     <script type="module" src="./main.js"></script>
   </body>
 </html>
