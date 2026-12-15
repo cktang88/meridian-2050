@@ -1,3 +1,5 @@
+import {growth} from './growth.js'
+import {neighborhood} from './windows.js'
 import {patina} from './patina.js'
 import {loadRadiance} from './radiance.js'
 import {market} from './market.js'
@@ -40,20 +42,27 @@ async function run(){
   const ui=controls(camera,mode=>{
     ar.visible=mode===1;city.visible=mode!==2;vr.visible=mode===2;virtual.value=mode===2?1:0
   })
-  skyline(city);station(city);district(city);market(city);patina(city)
+  skyline(city);station(city);district(city);market(city);patina(city);growth(city)
   const people=crowd(city),traffic=mobility(city)
   disk(city,3.55,.12,0,2.24,.24,0x111920);disk(city,3.55,.16,0,2.25,.025,0xa0edff,2)
   ring(city,3.55,.245,0,2.18,.066,0x485259)
   const route=path(ar)
-  const [head,{profiles,update:commute}]=await Promise.all([presence(ar),people])
+  const [head,{profiles,update:commute,people:standing}]=await Promise.all([presence(ar),people])
+  neighborhood(city,profiles)
   const train=transit(city,profiles),field=tide(vr),scan=telemetry(ar)
   wetPlaza(scene);rain(city)
   const post=pipeline(renderer,scene,camera)
   let last=performance.now(),first=true,slow=0
-  async function draw(t,dt,snap,capture=false){
-    clock.value=t;ui.update(t,dt,snap)
+  async function draw(t,dt,snap,capture=false,shot){
+    clock.value=t;ui.update(t,dt,snap,standing)
+    if(shot){
+      camera.position.fromArray(shot.eye)
+      camera.lookAt(...shot.look)
+      camera.fov=2*Math.atan(23.9/(2*shot.mm))*180/Math.PI
+      camera.updateProjectionMatrix();camera.updateMatrixWorld()
+    }
     if(city.visible){
-      const walkers=commute(t);train(t);traffic(t)
+      const walkers=commute(t,camera.position);train(t);traffic(t)
       if(ar.visible){route(walkers,dt,snap);head(t);scan(t)}
     }else field(t)
     post.render()
@@ -75,9 +84,9 @@ async function run(){
     requestAnimationFrame(frame)
   }
   if(still){
-    window.renderAt=async(t,view=0,mode=1,capture=false)=>{
+    window.renderAt=async(t,view=0,mode=1,capture=false,shot)=>{
       ui.view(view,true);ui.layer(mode)
-      return draw(t,0,true,capture)
+      return draw(t,0,true,capture,shot)
     }
     await window.renderAt(Number(params.get('frame'))||0)
   }else await frame()

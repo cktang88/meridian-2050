@@ -1,5 +1,7 @@
+import {inventory,vending} from './stalls.js'
+import {kitchen} from './kitchen.js'
 import * as T from 'three/webgpu'
-import {builder,mesh,group,glow,material} from './build.js'
+import {builder,mesh,group,glow} from './build.js'
 import {clock,stream,grain} from './optics.js'
 import {vec2,vec3,sin,uv,smoothstep,positionWorld,normalWorld,cameraPosition} from 'three/tsl'
 import {irradiance} from './radiance.js'
@@ -42,29 +44,24 @@ export function market(scene){
   for(let i=0;i<4;i++)b(0,3.33+i*.129,-.68,3.54,.08,.113,i===2?0x99542b:iron)
   b(0,3.53,-.31,3.74,.13,1.13,iron)
   b(0,3.1,.19,3.76,.79,.11,soot)
-  panel(shop,0,3.1,.25,3.61,.7,(g,W,H)=>stencil(g,W,H,'T H I R D   S H I F T','STOCK  FROM  18:00      /      BREAD  FROM  04:30','#ffdf93','#5a1209'),2.82)
+  panel(shop,0,3.1,.25,3.61,.7,(g,W,H)=>stencil(g,W,H,'T H I R D   S H I F T','NOODLES      /      RICE      /      HOT TEA','#ffdf93','#5a1209'),2.82)
   for(let j=0;j<2;j++){
     const x=j?1.19:-1.19
     b(x,2.64,.13,1.13,.045,.064,0xffd172,4.3)
     glow(shop,x,2.54,.05,3.2,1.47,heat,.56)
   }
+  b(0,2.373,-1.086,3.58,.094,.121,iron)
   b(0,2.65,-1.61,3.62,.46,1.03,0x603923)
   for(let i=0;i<55;i++)b(-1.75+i*.065,2.62,-1.082,.025,.36,.036,iron)
   b(0,2.412,-1.56,3.47,.061,.68,0xffaa47,1.55)
   for(let k=0;k<2;k++){
     const y=1.46+k*.48
     b(0,y,-1.95,3.58,.058,.39,0x956843)
-    for(let i=0;i<22;i++){
-      const h=r()*.22+.083,x=-1.66+i*.154
-      b(x,y+.03+h*.5,-1.91,.11,h,.11,[0x56240c,0x936215,0x831e07,0xb88d59][i%4])
-      b(x,y+.04+h,-1.91,.082,.026,.08,iron)
-      b(x,y+.03+h*.48,-1.85,.091,h*.43,.007,0xffc872,.82)
-    }
   }
-  b(0,.48,-.33,3.65,.94,.76,0x592912)
-  for(let i=0;i<48;i++)b(-1.79+i*.076,.46,.06,.068,.85,.038,0x9d421e,.42+r()*.45)
+  b(0,.48,-.33,3.65,.94,.76,0x422518)
+  for(let i=0;i<48;i++)b(-1.79+i*.076,.46,.06,.068,.85,.038,0x87412a,.42+r()*.31)
   b(0,.18,.092,3.68,.19,.05,iron)
-  b(0,.91,.052,3.64,.035,.07,heat,4)
+  b(0,.91,.052,3.64,.025,.07,heat,1.77)
   b(0,.982,-.28,3.79,.083,.96,chrome)
   for(let j=0;j<11;j++){
     const x=-1.55+r()*.43,z=.076+r()*.073
@@ -83,8 +80,15 @@ export function market(scene){
   const scuff=grain(positionWorld.xz.mul(.69).add(positionWorld.y.mul(1.294))).r
   const reflected=irradiance(positionWorld.add(ray.mul(1.26)))
   const strip=ray.z.sub(.61).abs().mul(-21).exp().add(ray.z.add(.43).abs().mul(-15).exp())
-  steel.roughnessNode=scuff.mul(.26).add(.18)
-  steel.emissiveNode=reflected.rgb.mul(.22).add(vec3(1.3,.81,.52).mul(strip)).mul(scuff.mul(.46).add(.61))
+  const metalUV=vec2(positionWorld.x.add(positionWorld.z),positionWorld.y)
+  const tarnish=grain(metalUV.mul(vec2(.67,.22))).a
+  const oil=smoothstep(.43,.7,tarnish.add(scuff.mul(.13)))
+  const abrasion=grain(metalUV.mul(vec2(.24,2.74))).b
+  const drop=grain(metalUV.mul(vec2(1.23,.077))).a
+  steel.roughnessNode=scuff.mul(.19).add(.22,oil.mul(.24))
+  steel.colorNode=vec3(.34,.32,.28).mul(oil.mul(-.53).add(1))
+  steel.emissiveNode=reflected.rgb.mul(.49).add(vec3(1.22,.87,.58).mul(strip))
+    .mul(abrasion.mul(.27).add(.18,drop.mul(.88)),oil.mul(-.63).add(1),scuff.mul(.24).add(.88))
   mesh(shop,new T.BoxGeometry(3.8,.012,.976),steel,0,1.028,-.28)
   function pot(x,y,z,radius,h,base,tint){
     const shape=[ [0,0],[base,.01],[radius,h*.87],[radius+.004,h],[radius-.008,h],[base-.015,.018],[0,.018] ]
@@ -92,9 +96,8 @@ export function market(scene){
   }
   for(const x of [-.97,-.37]){
     pot(x,1.034,-.32,.234,.24,.227,0x918476)
-    mesh(shop,new T.CylinderGeometry(.22,.22,.02,32),material(0xff9933,1.7),x,1.242,-.32)
     mesh(shop,new T.TorusGeometry(.234,.009,8,52),steel,x,1.273,-.32).rotation.x=Math.PI/2
-    plume(shop,x,1.23,-.33,1.45,1.62,0xffdfb1,1.31)
+    plume(shop,x,1.23,-.33,1.45,1.58,0xffdfb1,1.03)
     for(let s of [-1,1])b(x+s*.25,1.23,-.32,.076,.038,.15,iron)
   }
   for(let i=0;i<5;i++)pot(.39,1.035+.033*i,-.31,.124,.088,.057,0xffc690)
@@ -105,18 +108,24 @@ export function market(scene){
   b(1.43,1.14,-.24,.36,.218,.36,iron)
   b(1.43,1.26,-.12,.15,.023,.19,0xc9cdba)
   b(1.43,1.165,-.048,.077,.021,.014,0x73fff3,2)
-  for(let i=0;i<6;i++){
-    const x=-1.51+i*.601
-    b(x,2.39,-.12,.56,.44,.037,i%2?0x993110:0xe3a14c)
-    panel(shop,x,2.39,-.094,.55,.43,(g,W,H)=>{
-      g.fillStyle=i%2?'#a32e0e':'#f3c679';g.fillRect(0,0,W,H)
-      g.fillStyle=i%2?'#fff3db':'#2e1f1c'
-      g.font='bold 178px Arial';g.fillText(['MISO','EGG','CHILI','KELP','RICE','TEA'][i],67,252)
-      g.fillRect(67,329,870,12)
-      g.font='bold 230px monospace';g.fillText(['6.50','1.20','0.50','4.50','2.00','1.50'][i],64,617)
-    },1.15)
+  kitchen(shop,b,steel)
+  for(let k=0;k<2;k++){
+    const x=k?1.666:-1.664
+    b(x,1.779,.091,.297,.735,.042,iron)
+    panel(shop,x,1.779,.114,.278,.72,(g,W,H)=>{
+      g.fillStyle=k?'#942a13':'#f3d49a';g.fillRect(0,0,W,H)
+      g.fillStyle=k?'#fff0c8':'#33180b'
+      g.font='bold 213px Arial';g.fillText(k?'EXTRA':'BOWLS',84,302,833)
+      for(let i=0;i<5;i++){
+        const y=406+414*i
+        g.fillRect(84,y,809,13)
+        g.font='bold 140px Arial';g.fillText((k?['EGG','RICE','TEA','CHILI','KELP']:['MISO','SHOYU','BEEF','PORK','PICKLE'])[i],86,y+168)
+        g.font='bold 186px monospace';g.fillText((k?['1.20','2.00','1.50','0.50','0.80']:['6.50','6.20','8.50','7.50','5.50'])[i],402,y+363)
+      }
+    },1.14)
   }
   finish()
+  vending(scene,5.82,14.09,-2.47)
   // Refitted depots along the opposite arcade.
   for(let i=0;i<4;i++){
     const base=group(scene,8.53,0,3.67-i*4.58)
@@ -135,18 +144,7 @@ export function market(scene){
     }
     box(0,3.09,.15,4.53,.31,2.35,iron)
     box(0,2.919,.16,4.33,.054,1.91,lamp,2.6)
-    for(let j=0;j<6;j++){
-      const x=-1.81+j*.72
-      box(x,1.44,.36,.054,2.86,.059,iron)
-      for(let k=0;k<6;k++){
-        const y=.33+k*.429
-        box(x,y,-.04,.68,.034,.61,soot)
-        for(let l=0;l<3;l++){
-          const h=r()*.23+.068
-          box(x-.21+l*.21,y+h*.5,.024,.178,h,.27,[0x472219,0x726544,0x423b29,0x886257][Math.floor(r()*4)])
-        }
-      }
-    }
+    inventory(base,i,box)
     for(const s of [-1,1])box(s*2.09,1.49,1.14,.113,2.96,.113,iron)
     box(0,3.51,1.23,4.5,.82,.19,iron)
     panel(base,0,3.51,1.339,4.37,.77,(g,W,H)=>stencil(g,W,H,['P A R C E L   9','W A T C H   R E P A I R','A U R A L','D A Y   M A R K E T'][i],['DROP OFF   /   COLLECTION','CIRCUITS  +  GLASS','HEARING   /   3D FIT','GROWERS   02 – 16'][i],'#ffe4b7',['#911309','#391b12','#0b384e','#6d2009'][i]),2.2)

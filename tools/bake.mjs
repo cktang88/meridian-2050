@@ -14,16 +14,17 @@ try{
   await page.route('**/capture',route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
   await page.goto('http://127.0.0.1:5654/capture')
   const geometry=await page.evaluate(async()=>{
-    const [{group},{station},{market},{district},{skyline,transit},{patina}]=await Promise.all(
-      ['build','station','market','district','city','patina'].map(n=>import('/src/'+n+'.js')))
+    const [{group},{station},{market},{district},{skyline,transit},{patina},{neighborhood},{growth}]=await Promise.all(
+      ['build','station','market','district','city','patina','windows','growth'].map(n=>import('/src/'+n+'.js')))
     const scene=group({add(){}})
-    skyline(scene);station(scene);district(scene);market(scene);patina(scene)
-    transit(scene,[document.createElement('canvas')])
+    skyline(scene);station(scene);district(scene);market(scene);patina(scene);growth(scene)
+    neighborhood(scene);transit(scene,[])
     scene.updateMatrixWorld(true)
     const data=[]
     function record(matrix,color){
       const v=matrix.elements
-      if(Math.abs(v[12])>29||v[14]<-39||v[14]>23||v[13]>26)return
+      if(Math.abs(v[12])>29||v[14]<-39||v[14]>23||v[13]>15)return
+      if(v[13]>4&&Math.max(Math.hypot(...v.slice(0,3)),Math.abs(v[5]),Math.hypot(...v.slice(8,11)))<.8)return
       data.push(...v.slice(12,15),...v.slice(0,3),...v.slice(4,7),...v.slice(8,11),...color)
     }
     function visit(o){

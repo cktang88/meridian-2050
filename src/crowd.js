@@ -108,8 +108,13 @@ export async function crowd(parent){
   place(1,3.14,-9,.77,'idle_breathe',true)
   place(8,4.27,-8.43,-1.79,'listen')
   // Service staff, regulars and the queue outside the pickup lockers.
-  place(9,-5.77,3.98,1.38,'talk',false,.985)
-  place(10,-3.94,4.62,-1.94,'listen',false,1.02)
+  const cook=place(9,-5.646,4.455,1.45,'idle_breathe',false,1.023)
+  const dipper=group(parent)
+  const stainless=new T.MeshStandardMaterial({color:0xa7a799,roughness:.23,metalness:.38})
+  mesh(dipper,new T.CylinderGeometry(.009,.011,1,10),stainless,0,.5,0)
+  mesh(dipper,new T.CylinderGeometry(.016,.017,.35,12),material(0x4f2113),0,.938,0)
+  mesh(dipper,new T.SphereGeometry(.073,22,14,0,Math.PI*2,Math.PI/2,Math.PI/2),stainless)
+  place(10,-3.89,3.82,-1.37,'listen',false,1.02)
   place(3,-3.73,5.77,-2,'phone_text',false,.96)
   place(11,6.41,3.48,1.54,'knock_door')
   place(4,6.12,4.64,2.32,'idle_look_around',0x5e1a11)
@@ -140,9 +145,17 @@ export async function crowd(parent){
     a.rate*=flow/a.speed
     a.speed=flow
   }
-  const profiles=actors.slice(0,9).map(a=>profile(a.avatar))
+  const profiles=actors.slice(0,9).map(profile)
+  for(const [i,x,z,a,m] of [
+    [7,4.12,11.93,-.61,'phone_text'],[11,-3.96,12.08,1.47,'idle_breathe'],
+    [1,3.21,13.32,-.86,'phone_text'],[2,-3.91,14.48,2.3,'listen'],
+    [6,-3.15,13.76,-.9,'talk'],[3,-.82,16.04,2.49,'phone_text'],
+    [4,1.91,8.12,2.3,'phone_talk'],[7,3.25,6.94,1.06,'idle_breathe'],
+    [6,-3.51,8.29,-1.54,'phone_text'],[2,-3.82,6.39,2.24,'idle_breathe'],
+    [8,5.02,9.1,-.57,'phone_text'],[5,5.68,8.81,-1.44,'talk']
+  ])place(i,x,z,a,m,x===5.68||x===-3.96)
   const grip=new T.Vector3(-.218,1.24,.235)
-  function update(t){
+  function update(t,camera){
     for(const actor of actors){
       const {obj,x,speed,sign,animator,rate,phase,cover}=actor
       animator.mixer.setTime(phase+t*rate)
@@ -153,6 +166,14 @@ export async function crowd(parent){
         obj.rotation.y=Math.atan2(v.x,v.z)
         actor.sign=v.x;actor.vz=flow*v.z
       }else if(speed)obj.position.x=T.MathUtils.euclideanModulo(x+16+t*speed*sign,32)-16
+      if(speed&&camera){
+        // Sidestep a stationary observer, returning to the mocap path after passing.
+        const dx=camera.x-obj.position.x,dz=camera.z-obj.position.z
+        const a=obj.rotation.y,side=dx*Math.cos(a)-dz*Math.sin(a),ahead=dx*Math.sin(a)+dz*Math.cos(a)
+        const weight=(1-T.MathUtils.smoothstep(Math.abs(ahead),.08,1.53))
+        const amount=Math.max(0,(cover?.784:.584)-Math.abs(side))*weight*(side>0?-1:1)
+        obj.position.x+=Math.cos(a)*amount;obj.position.z-=Math.sin(a)*amount
+      }
       if(actor.device){
         const wrist=obj.worldToLocal(actor.hand.getWorldPosition(new T.Vector3()))
         actor.device.position.copy(wrist).add(new T.Vector3(.04,.025,.054))
@@ -160,14 +181,22 @@ export async function crowd(parent){
       }
       if(cover)carry(actor,grip)
     }
+    const phase=t*2.97,serve=Math.sin(t*.927)**12
+    const goal=new T.Vector3(-.192+.071*Math.cos(phase),1.347+.162*serve,.295+.072*Math.sin(phase))
+    const wrist=reach(cook,goal)
+    const tip=new T.Vector3(-5.033+.115*Math.sin(phase),1.223+.192*serve,4.71+.123*Math.cos(phase))
+    dipper.position.copy(tip)
+    const axis=wrist.sub(tip)
+    dipper.scale.y=axis.length()
+    dipper.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize())
     return walkers
   }
-  return {profiles,update}
+  return {profiles,update,people:actors.filter(a=>!a.speed).map(a=>a.obj.position)}
 }
 
 // Two-bone IK. Constrain the elbow to a pole plane and keep both limb lengths.
-function carry(actor,grip){
-  const {obj,arm,forearm,hand,cover}=actor
+function reach(actor,grip){
+  const {obj,arm,forearm,hand}=actor
   const shoulder=arm.getWorldPosition(new T.Vector3())
   const a=forearm.getWorldPosition(new T.Vector3()).distanceTo(shoulder)
   const b=hand.getWorldPosition(new T.Vector3()).distanceTo(forearm.getWorldPosition(new T.Vector3()))
@@ -189,44 +218,53 @@ function carry(actor,grip){
     bone.updateWorldMatrix(true,true)
   }
   aim(arm,forearm,elbow);aim(forearm,hand,target)
-  const wrist=obj.worldToLocal(hand.getWorldPosition(new T.Vector3()))
+  return hand.getWorldPosition(new T.Vector3())
+}
+
+function carry(actor,grip){
+  const {obj,cover}=actor
+  const wrist=obj.worldToLocal(reach(actor,grip))
   cover.position.copy(wrist).add(new T.Vector3(.033,.654,.061))
   cover.rotation.set(-.132,.02,.079)
 }
 
-// Bake scanline spans from the dressed meshes once for the backlit train.
-function profile(avatar){
-  const point=new T.Vector3(),size=192
-  const rows=Array.from({length:size},()=>[size,0])
-  avatar.scene.updateWorldMatrix(true,true);avatar.scene.updateMatrixWorld(true)
-  const origin=avatar.scene.getWorldPosition(new T.Vector3())
+// Freeze dressed poses in actor space. Reuse their actual geometry in
+// backlit rooms and rail cars, without a separate mixer for each rider.
+function profile({avatar,obj:root}){
+  const point=new T.Vector3(),vertices=[],indices=[],colors=[],tint=new T.Color()
+  // updateMatrixWorld also refreshes SkinnedMesh.bindMatrixInverse.
+  root.updateMatrixWorld(true)
+  const inverse=root.matrixWorld.clone().invert()
   for(const obj of avatar.skinnedMeshes){
     obj.skeleton.update()
-    const pos=obj.geometry.attributes.position
-    for(let i=0;i<pos.count;i++){
-      obj.getVertexPosition(i,point).applyMatrix4(obj.matrixWorld).sub(origin)
-      const y=Math.floor((1.99-point.y)*size)
-      if(y<0||y>=size)continue
-      const x=(point.x+.5)*size
-      rows[y][0]=Math.min(rows[y][0],x);rows[y][1]=Math.max(rows[y][1],x)
+    const offset=vertices.length/3
+    const transform=inverse.clone().multiply(obj.matrixWorld)
+    const {index,attributes:{position}}=obj.geometry
+    const map=obj.material.map,uv=obj.geometry.attributes.uv
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=256
+    const ctx=canvas.getContext('2d')
+    if(map)ctx.drawImage(map.image,0,0,256,256)
+    const pixels=ctx.getImageData(0,0,256,256).data
+    for(let i=0;i<position.count;i++){
+      if(map&&uv){
+        const u=Math.floor(uv.getX(i)*256)&255
+        const v=Math.floor((map.flipY?1-uv.getY(i):uv.getY(i))*256)&255
+        const j=4*(u+v*256)
+        tint.setRGB(pixels[j]/255,pixels[j+1]/255,pixels[j+2]/255,T.SRGBColorSpace)
+      }else tint.copy(obj.material.color)
+      colors.push(tint.r,tint.g,tint.b)
+      obj.getVertexPosition(i,point).applyMatrix4(transform)
+      vertices.push(point.x,point.y,point.z)
     }
+    for(let j=0;j<(index?.count??position.count);j++)indices.push(offset+(index?index.getX(j):j))
   }
-  const sprite=document.createElement('canvas')
-  sprite.width=sprite.height=size
-  const ctx=sprite.getContext('2d')
-  ctx.fillStyle='#241919'
-  const points=[]
-  for(let i=0;i<rows.length;i++){
-    if(rows[i][0]>=rows[i][1])continue
-    const left=[],right=[]
-    for(let j=Math.max(0,i-4);j<=Math.min(i+4,size-1);j++){
-      if(rows[j][0]<rows[j][1]){left.push(rows[j][0]);right.push(rows[j][1])}
-    }
-    points.push([Math.min(...left),i,Math.max(...right)])
-  }
-  ctx.beginPath()
-  points.forEach(([x,y])=>ctx.lineTo(x,y))
-  points.reverse().forEach(([,y,x])=>ctx.lineTo(x,y))
-  ctx.closePath();ctx.fill()
-  return sprite
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  geo.setIndex(indices);geo.computeVertexNormals()
+  geo.computeBoundingBox()
+  const {min,max}=geo.boundingBox
+  if(Math.max(-min.x,-min.z,max.x,max.z)>.96||max.y>2.4)throw Error('Passenger pose outside actor space')
+  return geo
 }

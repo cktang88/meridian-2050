@@ -111,7 +111,7 @@ export function pipeline(renderer,scene,camera){
   occlusion.resolutionScale=.64
   occlusion.samples.value=12
   occlusion.scale.value=1.55
-  const halo=bloom(color,.37,.69,.72)
+  const halo=bloom(color,.294,.63,.89)
   const xy=screenUV.sub(.5),r2=dot(xy,xy)
   // Mild action-camera barrel distortion, with the three colour planes
   // registering slightly differently near the edges of the lens.
@@ -141,8 +141,14 @@ export function pipeline(renderer,scene,camera){
   })()
   const contact=occlusion.getTextureNode().sample(sample).r.mul(.78).add(.22)
   const glare=halo.getTextureNode().sample(sample).rgb
-  const film=grain(screenUV.mul(vec2(3.4,2.3)).add(fract(clock.mul(3.71)))).r.sub(.5)
-  const hdr=lens.mul(contact).add(glare,fogLight).mul(float(1.06).sub(r2.mul(1.24)))
-  post.outputNode=vec4(hdr.mul(film.mul(.127).add(1)).add(film.mul(.0024)).max(0),1)
+  // Desaturate the deepest shadows. Two independent contributions model
+  // signal-dependent grain and a weaker read floor before the ACES curve.
+  const sensor=grain(screenUV.mul(vec2(3.4,2.3)).add(fract(clock.mul(3.71)))).rgb.sub(.5)
+  const hdr=lens.mul(contact).add(glare,fogLight).mul(float(1.03).sub(r2.mul(.96)))
+  const luminance=dot(hdr,vec3(.2126,.7152,.0722))
+  const shadow=mix(vec3(.81,.95,1.08).mul(luminance),hdr,smoothstep(.001,.057,luminance).mul(.43).add(.57))
+  const signal=shadow.mul(vec3(.97,1,1.025))
+  const noise=signal.max(0).sqrt().mul(sensor.g,.047).add(sensor.mul(.0022))
+  post.outputNode=vec4(signal.add(noise).max(0),1)
   return post
 }

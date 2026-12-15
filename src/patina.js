@@ -4,7 +4,7 @@ import {builder,group,mesh,glow,canvasMap} from './build.js'
 import {stream} from './optics.js'
 
 const graphite=0x182026,steel=0x526169,oil=0x090d10
-function foundry(root){
+export function foundry(root){
   // Batch thin steelwork, including the different gauges of pipe and spokes.
   const parts=[]
   function add(g,color){

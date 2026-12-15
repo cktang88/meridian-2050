@@ -1,3 +1,4 @@
+import {advance} from './navigation.js'
 import {walk,duration} from './walk.js'
 import * as T from 'three/webgpu'
 import {attention,shelter} from './lens.js'
@@ -81,19 +82,33 @@ export function controls(camera,change){
   const canvas=$('#view'),dialog=$('#journal'),tag=$('#tag'),trip=$('#trip')
   const target=new T.Vector3(),look=new T.Vector3(),eye=new T.Vector3(),project=new T.Vector3()
   const walking=$('#walk'),reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  let latest=0,start=null
+  let latest=0,start=null,free=false,pace=0,step=0
+  const keys=new Set()
+  const movement=['w','a','s','d','shift']
+  function takeControl(){
+    if(free)return
+    setWalk(null)
+    const angles=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ')
+    yaw=angles.y;pitch=angles.x;target.copy(camera.position);target.y=1.61
+    free=true
+  }
+  function clear(){keys.clear();drag=null}
+  addEventListener('blur',clear)
+  document.addEventListener('visibilitychange',clear)
+  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
   function setWalk(when){
     start=when
     const label=start===null?'Walk through the plaza':'Stop walking'
     walking.setAttribute('aria-pressed',start!==null)
     walking.setAttribute('aria-label',label)
-    walking.title=label+' (W)'
+    walking.title=label+' (G)'
   }
   walking.onclick=()=>{
     if(start!==null){view(index);return}
     view(0);setWalk(latest)
   }
   function view(i,instant=false){
+    clear();free=false;pace=0;step=0
     if(start!==null)setWalk(null)
     index=(i+scenes.length)%scenes.length
     const active=scenes[index]
@@ -155,7 +170,12 @@ export function controls(camera,change){
   }
   addEventListener('keydown',e=>{
     if(dialog.open||trip.open||e.metaKey||e.ctrlKey||e.altKey)return
-    if(!e.repeat&&e.key.toLowerCase()==='w')walking.click()
+    const key=e.key.toLowerCase()
+    if(movement.includes(key)){
+      if(key!=='shift'){takeControl();e.preventDefault()}
+      keys.add(key)
+    }
+    if(!e.repeat&&key==='g')walking.click()
     if(e.key==='ArrowLeft')view(index-1)
     if(e.key==='ArrowRight')view(index+1)
     if(['1','2','3'].includes(e.key))layer(+e.key-1)
@@ -163,21 +183,22 @@ export function controls(camera,change){
     if(e.key==='Escape'){document.body.classList.remove('clean');view(index)}
   })
   canvas.onpointerdown=e=>{
+    takeControl()
     canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]
   }
   canvas.onpointermove=e=>{
     if(!drag)return
-    yaw=T.MathUtils.clamp(drag[2]+(drag[0]-e.clientX)/innerWidth*1.35,-.84,.84)
-    pitch=T.MathUtils.clamp(drag[3]+(e.clientY-drag[1])/innerHeight,-.27,.65)
+    yaw=drag[2]+(drag[0]-e.clientX)/innerWidth*3.65
+    pitch=T.MathUtils.clamp(drag[3]+(e.clientY-drag[1])/innerHeight*1.86,-1.18,1.44)
   }
   canvas.onlostpointercapture=()=>{drag=null}
   canvas.onwheel=e=>zoom=T.MathUtils.clamp(zoom+e.deltaY*.026,-24,12)
   canvas.ondblclick=()=>view(index)
-  addEventListener('resize',()=>{if(start===null)view(index,true)})
+  addEventListener('resize',()=>{if(start===null&&!free)view(index,true)})
   view(0,true)
   const guided=new URLSearchParams(location.search).has('walk')
   if(guided)setWalk(0)
-  return {view,layer,update(t,dt,snap){
+  return {view,layer,update(t,dt,snap,people){
     const ease=snap?1:1-Math.exp(-dt*5)
     latest=t
     const motion=reduced.matches||drag?0:1
@@ -196,15 +217,25 @@ export function controls(camera,change){
     }
     const sway=.032*Math.sin(t*1.24)+.004*Math.sin(t*6.84)
     const lift=.018*Math.sin(t*1.92)+.0036*Math.cos(t*8.91)
-    const pose=target.clone().addScaledVector(new T.Vector3(sway,lift,.019*Math.cos(1.67*t)),motion)
-    camera.position.lerp(pose,ease);eye.lerp(look,ease)
-    camera.lookAt(eye);camera.rotateY(yaw);camera.rotateX(pitch)
-    camera.rotateZ(motion*(.007*Math.sin(t*.94)+.002*Math.sin(t*4.37)+.00062*Math.cos(t*10.3)))
+    if(free){
+      if(dialog.open||trip.open)keys.clear()
+      const d=advance(target,keys,yaw,dt,people)
+      step+=d*4.22
+      pace=T.MathUtils.lerp(pace,d>.0001?1:0,1-Math.exp(-dt*13))
+      camera.position.copy(target)
+      camera.position.y+=motion*(lift*.4+.022*pace*Math.sin(2*step))
+      camera.rotation.set(pitch,yaw,motion*pace*.009*Math.sin(step),'YXZ')
+    }else{
+      const pose=target.clone().addScaledVector(new T.Vector3(sway,lift,.019*Math.cos(1.67*t)),motion)
+      camera.position.lerp(pose,ease);eye.lerp(look,ease)
+      camera.lookAt(eye);camera.rotateY(yaw);camera.rotateX(pitch)
+      camera.rotateZ(motion*(.007*Math.sin(t*.94)+.002*Math.sin(t*4.37)+.00062*Math.cos(t*10.3)))
+    }
     camera.fov=T.MathUtils.lerp(camera.fov,(mode===2?71:66)+zoom,ease)
     camera.updateProjectionMatrix();camera.updateMatrixWorld()
     project.set(2.07,4.66,1.15).project(camera)
     const x=(1+project.x)*innerWidth*.5,y=(1-project.y)*innerHeight*.5
-    tag.hidden=start!==null||mode!==1||index!==0||x<(innerWidth>840?239:165)||x>innerWidth-20||y<134||y>innerHeight-140
+    tag.hidden=project.z>1||project.z<0||start!==null||mode!==1||(!free&&index!==0)||x<(innerWidth>840?239:165)||x>innerWidth-20||y<134||y>innerHeight-140
     tag.style.left=x+'px';tag.style.top=y+'px'
     $('time').textContent=new Date(1000*(23*3600+47*60+t)).toISOString().slice(11,19)
     attention.value=T.MathUtils.lerp(attention.value,!snap&&(tag.matches(':hover')||trip.open)?1:0,ease)
