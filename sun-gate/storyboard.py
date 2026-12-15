@@ -53,7 +53,7 @@ footer{margin-top:4rem}p{margin:.5em 0;max-width:62ch}
 </style>
 <header><a href="./">← Return to the film</a><h1>The Sun Gate</h1>
 <p>Twenty shots in eighty-three seconds. Select any frame to watch from that cut.</p></header><main>''']
-    markers={1:'city',5:'fleet',8:'scarlet',13:'battle'}
+    markers={1:'city',5:'fleet',8:'scarlet',14:'battle'}
     for i,(start,still,name,lens,note) in enumerate(shots,1):
         path = f"boards/{i:02d}.jpg"
         subprocess.run(["ffmpeg","-loglevel","error","-nostdin","-y","-threads","1",

@@ -42,6 +42,7 @@ mkdir -p "$BUILD"
 VSCO_CACHE="$BUILD/orchestra" python3 -B sound/render.py "$BUILD/extended.wav"
 JOBS=4 ./render.sh
 python3 -B storyboard.py
+python3 -B check.py
 ```
 
 For a single still, compile with `./render.sh compile` and run `"$BUILD/film" 1600 35.36 > "$BUILD/profile.ppm"`. Set `CLEAN=1` to omit lettering. To rerender selected reels, use `./render.sh reels 22 32` and then `./render.sh mux`. The reel boundaries in [render.sh](render.sh) are screen seconds. Keep the same width and frame rate for all reels.
