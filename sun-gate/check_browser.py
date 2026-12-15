@@ -9,7 +9,7 @@ from hashlib import file_digest, sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import which
-from threading import Thread
+from threading import Event, Thread
 
 from playwright.sync_api import sync_playwright
 
@@ -20,7 +20,12 @@ class QuietServer(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    hold = Event()
+    hold.set()
+
     def do_GET(self):
+        if self.path.endswith("/part005.m4s"):
+            self.hold.wait(timeout=30)
         try:
             super().do_GET()
         except (BrokenPipeError, ConnectionResetError):
@@ -79,15 +84,16 @@ def fallback(browser, url):
 def download(browser, url):
     page = browser.new_page()
     page.goto(url)
-    pending = []
-    page.route("**/part005.m4s", lambda route: pending.append(route))
-    page.locator("#original").click()
-    page.wait_for_function("progress.value===6")
-    page.locator("#original").click()
-    page.wait_for_function("progress.hidden && !downloading")
-    page.unroute("**/part005.m4s")
-    for route in pending:
-        route.abort()
+    # Pause one HTTP response to make the cancel gesture deterministic.
+    QuietServer.hold.clear()
+    try:
+        with page.expect_request("**/part005.m4s"):
+            page.locator("#original").click()
+        page.wait_for_function("progress.value===6")
+        page.locator("#original").click()
+        page.wait_for_function("progress.hidden && !downloading && statusLine.innerText === ''")
+    finally:
+        QuietServer.hold.set()
     with page.expect_download(timeout=120000) as match:
         page.locator("#original").click()
     digest = sha256()

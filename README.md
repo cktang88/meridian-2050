@@ -1,5 +1,17 @@
 # Meridian 2050
 
+## The Sun Gate · Director’s cut
+
+[![The Sun Gate, a bronze guardian against the rising sun](public/sun-gate/poster.jpg)](https://cktang88.github.io/meridian-2050/sun-gate/)
+
+**[Watch the 4 min 48 sec film](https://cktang88.github.io/meridian-2050/sun-gate/)** · [Download the smaller MP4](https://cktang88.github.io/meridian-2050/sun-gate/the-sun-gate.mp4?v=288) · [Open all 107 shots](https://cktang88.github.io/meridian-2050/sun-gate/boards.html)
+
+A British expedition returns at dawn for the children it left in a Greek and Roman port. On shore, forty-six years have passed.
+
+The [production book](sun-gate/) includes the 3D sets, character studies, reference films, camera plan, score, renderer and artist briefs. The [screening report](sun-gate/JURY.md) discusses the ending. See the [gallery on main](https://github.com/cktang88/meridian-2050#readme) for all five projects.
+
+## Relay Plaza
+
 A rainy transit concourse rendered in Three.js with TSL. The first booth has become a soup counter for the night shift. Couriers park beside the old freight markings and collect packages across the plaza. Look up for the cable freight line above the commuter train.
 
 [Open the plaza](https://cktang88.github.io/meridian-2050/) · [Download the complete build](https://github.com/cktang88/meridian-2050/archive/refs/heads/site-build.zip)
