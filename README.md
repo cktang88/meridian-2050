@@ -1,5 +1,12 @@
 # Meridian 2050
 
+| [Explore Relay Plaza](https://cktang88.github.io/meridian-2050/) | [Play Night Walk](https://cktang88.github.io/meridian-2050/night-street/) | [Watch The Sun Gate](https://cktang88.github.io/meridian-2050/sun-gate/) |
+|:---:|:---:|:---:|
+| [![Neon signs and a blue projection above a rain-soaked plaza](studies/demos/relay-plaza.jpg)](https://cktang88.github.io/meridian-2050/) | [![A parked car under the streetlights on a suburban road](studies/demos/night-walk.jpg)](https://cktang88.github.io/meridian-2050/night-street/) | [![Asteria’s classical waterfront, temples and amphitheatre](studies/demos/sun-gate.jpg)](https://cktang88.github.io/meridian-2050/sun-gate/) |
+| [Guided walk](https://cktang88.github.io/meridian-2050/?walk) · [Build](https://github.com/cktang88/meridian-2050/tree/site-build) | [Photo comparison](https://cktang88.github.io/meridian-2050/night-street/Compare.html) · [Source](https://github.com/cktang88/meridian-2050/tree/night-street) | [Storyboard](https://cktang88.github.io/meridian-2050/sun-gate/boards.html) · [Source](https://github.com/cktang88/meridian-2050/tree/sun-gate/sun-gate) |
+
+## Relay Plaza
+
 A rainy transit concourse rendered in Three.js with TSL. The first booth has become a soup counter for the night shift. Couriers park beside the old freight markings and collect packages across the plaza. Look up for the cable freight line above the commuter train.
 
 [Open the plaza](https://cktang88.github.io/meridian-2050/) · [Download the complete build](https://github.com/cktang88/meridian-2050/archive/refs/heads/site-build.zip)
