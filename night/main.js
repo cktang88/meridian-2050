@@ -1,3 +1,4 @@
+import { StreetPass } from './shaders.js'
 import { lensFov, setLens, expose, fringe } from './lens.js'
 import { accumulate } from './resolve.js'
 import { stage, reveal, showFailure, checkFirstRender } from './arrival.js'
@@ -14,7 +15,6 @@ import { cars } from './cars.js'
 import { plants } from './plants.js'
 import * as T from 'three/webgpu'
 import {
-  pass,
   convertToTexture,
   vec2,
   vec3,
@@ -52,7 +52,7 @@ const webkit =
 let forceWebGL = params.has('gl') || (webkit && !params.has('gpu'))
 window.addEventListener('error', showFailure)
 window.addEventListener('unhandledrejection', showFailure)
-await stage(7, 'Preparing the renderer')
+await stage(1, 'Preparing the renderer')
 // Software WebGPU adapters can render offscreen while lacking a canvas
 // swap chain. WebGL 2 handles presentation on those systems.
 if (!still && !forceWebGL && navigator.gpu && !params.has('gpu')) {
@@ -61,7 +61,7 @@ if (!still && !forceWebGL && navigator.gpu && !params.has('gpu')) {
 }
 const renderer = new T.WebGPURenderer({ forceWebGL, antialias: false })
 await renderer.init()
-await stage(15, 'Loading materials and lighting')
+await stage(3, 'Loading materials and lighting')
 const [probes, grade, radiance] = await Promise.all([readProbes(), groundLight(), loadTransport(), measure()])
 console.log(renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2')
 renderer.shadowMap.enabled = true
@@ -80,7 +80,11 @@ function resize() {
   camera.updateProjectionMatrix()
 }
 resize()
-window.onresize = resize
+// Hold the projection steady while the first frame is built across paints.
+let pendingResize = false
+window.onresize = () => {
+  pendingResize = true
+}
 function frame(i = 1) {
   referenceCamera(camera, i === 2 ? tight : wide)
   if (i === 3) {
@@ -107,23 +111,24 @@ function frame(i = 1) {
   camera.updateProjectionMatrix()
 }
 frame(Number(params.get('view')))
-await stage(26, 'Building the street')
+await stage(6, 'Building the street')
 sky()
 houses()
 utilities()
-await stage(39, 'Growing trees and hedges')
+await stage(13, 'Growing trees and hedges')
 plants()
-await stage(54, 'Assembling the vehicles')
+await stage(22, 'Assembling the vehicles')
 const startOfFleet = scene.children.length
 cars()
-reflectionsAtCars(scene.children.slice(startOfFleet), probes)
-await stage(66, 'Preparing pavement and grass')
+const vehicles = scene.children.slice(startOfFleet)
+reflectionsAtCars(vehicles, probes)
+await stage(29, 'Preparing pavement and grass')
 ground(grade)
-await stage(79, 'Setting up reflections')
+await stage(39, 'Setting up reflections')
 const syncBulbs = packBulbs(renderer, scene)
 console.log('built')
 const pipeline = new T.RenderPipeline(renderer),
-  passNode = pass(scene, camera)
+  passNode = new StreetPass(scene, camera)
 passNode.setMRT(
   mrt({
     output,
@@ -217,12 +222,15 @@ if (target) {
     view.getContext('2d').putImageData(image, 0, 0)
   }
 }
-function render(dt = 0) {
+function updateLighting(dt = 0) {
   setLens(camera, Number(params.get('fstop')))
   relight(camera, dt)
   syncBulbs()
   trackSources(camera)
   lens.value = T.MathUtils.smoothstep(50 - camera.fov, 0, 26)
+}
+function render(dt = 0) {
+  updateLighting(dt)
   draw()
 }
 if (still) {
@@ -239,10 +247,17 @@ if (still) {
     render()
   }
 }
-await stage(88, 'Compiling shaders')
-await checkFirstRender(renderer, render)
-await stage(96, 'Rendering the first frame')
+await checkFirstRender(renderer, async () => {
+  updateLighting()
+  await passNode.prepare(renderer, vehicles, (fraction, name, index, total) =>
+    stage(40 + Math.round(51 * fraction), 'Compiling shaders', name, index, total),
+  )
+  draw()
+})
+await stage(97, 'Finishing the first frame')
 await reveal(renderer, still)
+window.onresize = resize
+if (pendingResize) resize()
 window.removeEventListener('error', showFailure)
 window.removeEventListener('unhandledrejection', showFailure)
 window.ready = true

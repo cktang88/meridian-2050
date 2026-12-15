@@ -18,21 +18,50 @@ try {
   })
   await p.addInitScript(() => {
     window.stages = []
+    window.shaders = []
     new MutationObserver(() => {
       const bar = document.querySelector('[role=progressbar]')
       if (!bar) return
       const value = Number(bar.getAttribute('aria-valuenow'))
-      if (window.stages.at(-1) !== value) window.stages.push(value)
+      if (window.stages.at(-1) === value) return
+      window.stages.push(value)
+      const name = document.querySelector('#shader-name')?.textContent
+      if (name)
+        window.shaders.push({
+          name,
+          number: document.querySelector('#shader-number').textContent,
+          previous: document.querySelector('#shader-previous').textContent,
+          value,
+        })
+      console.log(Math.round(performance.now()), value, name || document.querySelector('#stage')?.textContent)
     }).observe(document, { attributes: true, childList: true, subtree: true })
   })
   const url = process.env.URL ? new URL(process.env.URL) : pathToFileURL('dist/Night-Walk.html')
   url.searchParams.set('still', '')
   await p.goto(url.href, { waitUntil: 'commit' })
-  await p.waitForFunction(() => window.stages.includes(15) || document.querySelector('#arrival a'))
+  await p.waitForFunction(() => window.shaders.length >= 6 || document.querySelector('#arrival a'))
   await p.screenshot({ path: 'frames/loading.png' })
   await p.waitForFunction(() => window.ready || document.querySelector('#arrival a'))
   assert.deepEqual(errors, [])
-  const stages = await p.evaluate(() => window.stages)
+  const { stages, shaders } = await p.evaluate(() => ({ stages: window.stages, shaders: window.shaders }))
+  assert.ok(shaders.length >= 12)
+  assert.ok(shaders.at(-1).value - shaders[0].value >= 45)
+  assert.equal(new Set(shaders.map((s) => s.name)).size, shaders.length)
+  shaders.forEach(({ number, previous }, i) => {
+    assert.equal(number, `${i + 1} / ${shaders.length}`)
+    assert.equal(previous, shaders[i - 1]?.name ?? '')
+  })
+  for (const label of [
+    'Leaf scattering',
+    'Brushed concrete',
+    'Vehicle paint and clearcoat',
+    'Glass, refraction and lenses',
+  ]) {
+    assert.ok(
+      shaders.some((s) => s.name === label),
+      label,
+    )
+  }
   console.log('Loading progress', stages)
   assert.equal(stages.at(-1), 100)
   assert.ok(stages.length >= 6 && stages.every((n, i) => i === 0 || n > stages[i - 1]))

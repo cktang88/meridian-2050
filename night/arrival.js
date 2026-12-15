@@ -3,12 +3,21 @@ const screen = document.getElementById('arrival')
 const bar = screen.querySelector('#loading')
 const caption = screen.querySelector('[role=status]')
 const percentage = screen.querySelector('output')
+const shader = screen.querySelector('#shader-name')
+const count = screen.querySelector('#shader-number')
+const previous = screen.querySelector('#shader-previous')
 const paint = () =>
   document.hidden
     ? Promise.resolve()
     : new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
-export async function stage(percent, description) {
+export async function stage(percent, description, name = '', index, total) {
+  previous.textContent = name ? shader.textContent : ''
+  shader.textContent = name
+  count.textContent = name ? `${index} / ${total}` : ''
+  const status = name ? `${description}, ${name}, group ${index} of ${total}` : description
+  bar.setAttribute('aria-valuetext', `${percent}%, ${status}`)
+  caption.setAttribute('aria-label', status)
   bar.setAttribute('aria-valuenow', percent)
   bar.style.setProperty('--filled', percent + '%')
   percentage.value = percent + '%'
@@ -22,11 +31,14 @@ export async function checkFirstRender(renderer, render) {
   if (renderer.backend.isWebGPUBackend) {
     const device = renderer.backend.device
     device.pushErrorScope('validation')
-    render()
-    const error = await device.popErrorScope().catch((err) => err)
-    if (error) {
-      showFailure('gl')
-      throw new Error(error.message)
+    try {
+      await render()
+    } finally {
+      const error = await device.popErrorScope().catch((err) => err)
+      if (error) {
+        showFailure('gl')
+        throw new Error(error.message)
+      }
     }
   } else {
     const previous = renderer.debug.onShaderError
@@ -39,7 +51,7 @@ export async function checkFirstRender(renderer, render) {
       )
     }
     try {
-      render()
+      await render()
     } finally {
       renderer.debug.onShaderError = previous
     }
@@ -77,7 +89,9 @@ export async function reveal(renderer, still) {
 
 export function showFailure(reason) {
   if (!bar.isConnected || screen.classList.contains('done')) return
+  caption.removeAttribute('aria-label')
   caption.textContent = 'The scene couldn’t load.'
+  shader.textContent = count.textContent = previous.textContent = ''
   bar.remove()
   const retry = document.createElement('a')
   const url = new URL(location.href)
