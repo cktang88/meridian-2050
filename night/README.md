@@ -2,7 +2,7 @@
 
 A first-person reconstruction of the two night street photographs. The camera starts on the road behind the silver sedan. There is no photographic backdrop. The cars, homes, street furniture, trees, pavement and lighting are generated locally. Both original JPEGs in the parent directory are required during the build and are embedded in the standalone files.
 
-[Comparison slider](reference/compare.html) · [Wide render](review/wide.jpg) · [Tight render](review/tight.jpg) · [Material study and sources](reference/materials.md)
+[Comparison slider](reference/compare.html) · [Ten walking views](review/walk.jpg) · [Wide render](review/wide.jpg) · [Tight render](review/tight.jpg) · [Material study and sources](reference/materials.md)
 
 ## Explore
 
@@ -50,7 +50,7 @@ FILE=1 GL=1 W=3840 npm run check -- 1
 FILE=1 GL=1 W=2560 npm run check -- 2
 ```
 
-The WALK route in `route.js` turns thirty degrees each way, walks around the sedan and approaches the garage. It steps the regular movement and collision handlers at 60 Hz. Camera orientation is set independently at each stop. The commands use POSIX environment variable syntax. Still mode fixes the cloud clock and disables adaptive pixel scaling. The renderer writes PNGs in `frames/`. The software adapter may take several minutes per high-resolution frame. Set `CHROME` to use an existing Chromium executable. Without `FILE=1`, start the development server first.
+The ten walking views document the geometry inspection before the final double-sided shadow adjustment and lighting rebake. The WALK route in `route.js` turns thirty degrees each way, walks around the sedan and approaches the garage. It steps the regular movement and collision handlers at 60 Hz. Camera orientation is set independently at each stop. The commands use POSIX environment variable syntax. Still mode fixes the cloud clock and disables adaptive pixel scaling. The renderer writes PNGs in `frames/`. The software adapter may take several minutes per high-resolution frame. Set `CHROME` to use an existing Chromium executable. Without `FILE=1`, start the development server first.
 
 To draw the traced edges and lamp centers over the two generated frames, install Pillow and run `python reference/trace.py frames/1.png frames/2.png`. This adds separate *.trace.png files. Cyan marks outlines and orange circles locate lights.
 

@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, writeFile, copyFile } from 'node:fs/promises'
 const html = await readFile('dist/index.html', 'utf8')
 const moduleTag = /<script type="module" crossorigin src="\.\/([^"]+)"><\/script>/
 const [, bundle] = html.match(moduleTag)
@@ -20,3 +20,5 @@ for (const [, path] of comparison.matchAll(/'((?:\.\.\/)+[\w\/-]+\.jpg)'/g)) {
   comparison = comparison.replace(path, () => 'data:image/jpeg;base64,' + bytes.toString('base64'))
 }
 await writeFile('dist/Compare.html', comparison)
+
+await copyFile('review/walk.jpg', 'dist/Angles.jpg')
