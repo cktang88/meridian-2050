@@ -69,7 +69,12 @@ def main():
     assert list(map(int,re.findall('data-seek="(\\d+)"',(site/'index.html').read_text())))==[0,56,111,195]
     check_captions()
     check.check_stream(site/'cinema')
-    check_replays(check.check_master())
+    frames = check.check_master()
+    # This edition has dark lettering on a light plate. Check the name and
+    # sunburst separately so a blank sheet cannot pass the title check.
+    assert (frames[-1,54:74,34:158] < 120).mean() > .10
+    assert (frames[-1,8:35,72:122] < 120).mean() > .15
+    check_replays(frames)
 
 if __name__=='__main__':
     main()

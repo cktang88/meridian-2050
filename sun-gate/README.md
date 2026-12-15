@@ -1,3 +1,11 @@
+# The Triumph · 4 min 44 sec
+
+[![Cassius and Doros contend for Asteria’s laurel](../public/sun-gate/triumph/boards/04.jpg)](https://cktang88.github.io/meridian-2050/sun-gate/triumph/)
+
+**[Watch The Triumph](https://cktang88.github.io/meridian-2050/sun-gate/triumph/)** · [Download MP4](https://cktang88.github.io/meridian-2050/sun-gate/triumph/the-triumph.mp4) · [Browse all 100 shots](https://cktang88.github.io/meridian-2050/sun-gate/triumph/boards.html) · [Production notes](TRIUMPH.md)
+
+Two commanders want the honour of defending Asteria. One gets the quay, the other gets the ferryboats. Then the British take the harbour.
+
 # The Sun Gate
 
 **[Watch the director’s cut](https://cktang88.github.io/meridian-2050/sun-gate/) · [Browse the 107 shots](https://cktang88.github.io/meridian-2050/sun-gate/boards.html) · [Download the compact MP4](https://cktang88.github.io/meridian-2050/sun-gate/the-sun-gate.mp4?v=288)**
