@@ -1,15 +1,18 @@
+import { grit } from './grit.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { slopes } from './relief.js'
 import { AggregateMaterial } from './scattering.js'
 import { sod, undergrowth } from './verge.js'
-import { positionWorld, texture, vec2, vec3, mix, uv, smoothstep } from 'three/tsl'
+import { normalMap, positionWorld, texture, vec2, vec3, mix, uv, smoothstep } from 'three/tsl'
 import { pavement, contactAtlas } from './pavement.js'
 import { solids } from './world.js'
 import { vergeOffset, westOffset, turfDrop } from './terrain.js'
 import { fleet } from './cars.js'
 import * as T from 'three/webgpu'
-import { rng, scene, mat, box, mesh, batch } from './world.js'
+import { rng, scene, mat, mesh, batch } from './world.js'
 const random = rng(879),
   r = (a, b) => a + (b - a) * random()
-function surface(kind, scale, rough, bump, contact, grade) {
+function surface(kind, scale, rough, contact, grade) {
   const n = 1024,
     c = document.createElement('canvas')
   c.width = c.height = n
@@ -41,7 +44,7 @@ function surface(kind, scale, rough, bump, contact, grade) {
     tar = kind === 0
   for (let i = 0; i < heights.length; i++) {
     const f = heights[i],
-      v = tar ? 96 + f * 68 : grass ? 87 + f * 78 : 134 + f * 84
+      v = tar ? 96 + f * 68 : grass ? 87 + f * 78 : 134 + f * 48
     im.data.set([v, v * (grass ? 0.865 : 1), v * (grass ? 0.49 : 0.96), 255], i * 4)
   }
   ctx.putImageData(im, 0, 0)
@@ -84,13 +87,12 @@ function surface(kind, scale, rough, bump, contact, grade) {
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 8
-  const relief = map.clone()
-  relief.colorSpace = T.NoColorSpace
-  let m = mat(0xffffff, rough, 0, { map, bumpMap: relief, bumpScale: bump })
+  let m
   if (!grass) {
     // Project chassis and tire footprints onto the receiving material. Soft
     // underbody occlusion is independent of camera and shadow-map resolution.
-    m = new AggregateMaterial({ roughness: rough, bumpMap: relief, bumpScale: bump })
+    m = new AggregateMaterial({ roughness: rough })
+    m.userData.scale = scale
     const base = texture(map, uv()).rgb
     const grain = texture(map, uv().mul(2.359)).r
     let shade = base
@@ -101,19 +103,19 @@ function surface(kind, scale, rough, bump, contact, grade) {
       const d = edge.x.max(edge.y)
       shade = shade.mul(smoothstep(0.055, 0.66, d).mul(0.978).add(0.022))
     }
-    m.colorNode = shade.mul(
-      grain
-        .sub(tar ? 0.12 : 0.3)
-        .mul(tar ? 1.45 : 0.61)
-        .add(1.01),
-    )
     pavement(m, tar, map, shade, grain)
     // The albedo maps were fitted under a Lambertian diffuse response.
     m.colorNode = m.colorNode.mul(tar ? 1.204 : 1.273)
   } else {
-    m = new T.MeshStandardNodeMaterial({ roughness: 0.93, bumpMap: relief, bumpScale: 0.015 })
+    m = new T.MeshStandardNodeMaterial({ roughness: 0.93 })
+    for (let i = 0; i < heights.length; i++) heights[i] *= 0.0033
+    const sodMap = slopes(heights, n, n, 2.08, 2.08)
+    const fiberUV = uv().mul(scale / 2.08)
+    const under = texture(sodMap, fiberUV)
+    const thatch = texture(sodMap, fiberUV.mul(0.247))
+    m.normalNode = normalMap(vec3(under.rg.add(thatch.rg.sub(0.5).mul(0.58)), under.b))
     const p = positionWorld.xz
-    const fine = texture(map, p.mul(0.481)).rgb
+    const fine = texture(map, vec2(fiberUV.x, fiberUV.y.negate())).rgb
     const clumps = texture(map, p.mul(0.031)).g
     const blades = texture(map, p.mul(0.177)).r
     const dry = smoothstep(0.048, 0.17, clumps.mul(0.63).add(blades.mul(0.37)))
@@ -135,36 +137,53 @@ function surface(kind, scale, rough, bump, contact, grade) {
   }
   m.colorNode = m.colorNode.mul(contact)
 
+  m.name = tar ? 'Road aggregate' : grass ? 'Dormant sod' : 'Broom concrete'
   m.userData.scale = scale
   return m
 }
 export function ground(grade) {
   const contact = contactAtlas(solids)
-  const asphalt = surface(0, 6.8, 0.71, 0.034, contact, grade),
-    lawn = surface(1, 4, 0.97, 0.058, contact, grade),
-    cement = surface(2, 3, 0.86, 0.017, contact, grade),
+  const asphalt = surface(0, 6.8, 0.71, contact, grade),
+    lawn = surface(1, 4, 0.97, contact, grade),
+    cement = surface(2, 3, 0.86, contact, grade),
     joint = mat(0x51493b),
     g = new T.Group()
   scene.add(g)
   function slab(x, z, w, d, y, m, h = 0.13) {
-    const geo = new T.BoxGeometry(w, h, d, 1, 1, d > 99 ? 185 : 1),
-      uv = geo.attributes.uv,
-      pos = geo.attributes.position
-    if (m.userData.scale)
-      for (let i = 0; i < uv.count; i++)
-        uv.setXY(
-          i,
-          (pos.getX(i) + x + pos.getY(i)) / m.userData.scale,
-          (pos.getZ(i) + z + pos.getY(i)) / m.userData.scale,
-        )
-    mesh(geo, m, x, y - h * 0.5, z, g)
+    const geo =
+      m === cement
+        ? new RoundedBoxGeometry(w, h, d, 1, 0.009)
+        : new T.BoxGeometry(w, h, d, 1, 1, d > 99 ? 185 : 1)
+    const { uv } = geo.attributes
+    // Unfold each box by its face dimensions. Bevel UVs include the arc
+    // length of the lip. A shared XZ origin keeps adjacent top faces aligned.
+    if (m.userData.scale) {
+      const scale = m.userData.scale
+      for (let i = 0; i < uv.count; i++) {
+        const face = Math.floor((i * 6) / uv.count)
+        const u = uv.getX(i) - 0.5,
+          v = uv.getY(i) - 0.5
+        const a = face < 2 ? z + u * d : x + u * w
+        const b = face === 2 || face === 3 ? z - v * d : y + v * h
+        uv.setXY(i, a / scale, b / scale)
+      }
+    }
+    return mesh(geo, m, x, y - h * 0.5, z, g)
   }
   slab(0, 0, 300, 350, -0.08, lawn)
   slab(0, -25, 8.72, 185, 0, asphalt)
-  const tarPatch = mat(0x363333, 0.89)
+  const seal = rng(218)
+  const sealHeight = Float32Array.from({ length: 64 * 256 }, (_, i) => {
+    const x = ((i % 64) + 0.5) / 64
+    return 0.00148 * Math.sin(Math.PI * x) ** 2 + 0.00022 * (seal() - 0.5)
+  })
+  const tarPatch = mat(0x363333, 0.68, 0, { normalMap: slopes(sealHeight, 64, 256, 0.019, 0.22) })
+  tarPatch.name = 'Bitumen seals'
   // Sealed fractures with tapered, irregular edges.
-  const fracture = []
+  const fracture = [],
+    sealUV = []
   function crack(x, z, t, w, L) {
+    let along = 0
     for (let j = 0; j < L; j++) {
       let a = t + r(-0.47, 0.47),
         d = r(0.035, 0.16),
@@ -179,6 +198,9 @@ export function ground(grade) {
         C = [u + dx, 0.002, v + dz],
         D = [u - dx, 0.002, v - dz]
       fracture.push(...A, ...B, ...C, ...C, ...D, ...A)
+      const end = along + d / 0.22
+      sealUV.push(0, along, 1, along, 1, end, 1, end, 0, end, 0, along)
+      along = end
       if (w > 0.008 && random() < 0.056) crack(u, v, a + 0.75, w * 0.48, 22)
       x = u
       z = v
@@ -188,6 +210,7 @@ export function ground(grade) {
   for (let j = 0; j < 105; j++) crack(r(-4.5, 4.5), r(-82, 40), r(0, 6.28), r(0.003, 0.013), r(16, 78))
   const seam = new T.BufferGeometry()
   seam.setAttribute('position', new T.Float32BufferAttribute(fracture, 3))
+  seam.setAttribute('uv', new T.Float32BufferAttribute(sealUV, 2))
   seam.computeVertexNormals()
   tarPatch.side = T.DoubleSide
   mesh(seam, tarPatch, 0, 0, 0, g).castShadow = false
@@ -225,7 +248,11 @@ export function ground(grade) {
         const a = v.length / 3,
           b = a - path.length
         v.push(x, y, z)
-        tex.push((x + y) / 3, z / 3)
+        // Unroll the actual gutter cross section instead of squashing
+        // the aggregate on its nearly vertical riser.
+        const along =
+          k === 0 ? x : tex[2 * (a - 1)] * 3 + side * Math.hypot(x - v[3 * a - 3], y - v[3 * a - 2])
+        tex.push(along / 3, z / 3)
         if (step > 0 && k > 0 && mouth >= 3 && (side === 1 || Math.abs(z - 0.1 + 27.1) >= 1.9))
           indices.push(...(side === 1 ? [b - 1, a - 1, a, b - 1, a, b] : [b - 1, a, a - 1, b - 1, b, a]))
       }
@@ -255,7 +282,7 @@ export function ground(grade) {
       for (const sign of [-1, 1]) {
         slab(side * 10.75, z + sign * 6, 6.5, 6, 0.103, lawn)
         if (side < 0 && z === -26) continue
-        let ramp = box(side * 5.35, 0.022, z + sign * 1.5, 1.51, 0.11, 2.99, cement, g)
+        const ramp = slab(side * 5.35, z + sign * 1.5, 1.51, 2.99, 0.077, cement, 0.11)
         ramp.rotation.z = 0.05 * side
         for (let i = 0; i < 4; i++)
           slab(side * (7.085 + i * 1.97), z + sign * 1.5, 1.961, 2.988, 0.112, cement)
@@ -322,5 +349,6 @@ export function ground(grade) {
     }
     o.material = cement
   })
+  grit(fracture)
   undergrowth()
 }

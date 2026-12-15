@@ -64,11 +64,13 @@ try {
         roof: sample(594, 567, 91, 6),
         glass: sample(607, 582, 77, 14),
         road: sample(112, 814, 390, 115),
+        hedge: sample(655, 537, 54, 20),
       }
     },
     'data:image/png;base64,' + frame.toString('base64'),
   )
   console.table(samples)
+  assert.ok(samples.hedge.level > 14 && samples.hedge.level < 90, 'Hedge lost its lighting')
   assert.ok(samples.suv.level > 135, 'SUV doors missing')
   assert.ok(samples.roof.level > 80 && samples.trunk.level > 90, 'Sedan paint missing')
   assert.ok(samples.glass.level > 12 && samples.glass.level < 80, 'Rear glass missing')

@@ -2,11 +2,13 @@
 
 A first-person reconstruction of the two night street photographs. The camera starts on the road behind the silver sedan. There is no photographic backdrop. The cars, homes, street furniture, trees, pavement and lighting are generated locally. Both original JPEGs in the parent directory are required during the build and are embedded in the standalone files.
 
-[Comparison slider](reference/compare.html) · [Ten walking views](review/walk.jpg) · [Wide render](review/wide.jpg) · [Tight render](review/tight.jpg) · [Material study and sources](reference/materials.md)
+[Graphics checklist](reference/graphics.md) · [Comparison slider](reference/compare.html) · [Ten walking views](review/walk.jpg) · [Wide render](review/wide.jpg) · [Tight render](review/tight.jpg) · [Material study and sources](reference/materials.md)
 
 ## Explore
 
 [Walk the street on GitHub Pages](https://cktang88.github.io/meridian-2050/night-street/) · [Compare the photos](https://cktang88.github.io/meridian-2050/night-street/Compare.html)
+
+[50 mm view](https://cktang88.github.io/meridian-2050/night-street/?view=7) · [80 mm view](https://cktang88.github.io/meridian-2050/night-street/?view=8)
 
 Click once inside the scene to capture the pointer. Move the mouse freely to look around. Press Escape to release it.
 
@@ -29,6 +31,7 @@ Visit http://localhost:3000/. To make a self-contained copy, run `npm run build`
 | Wheel | Change the focal length |
 | 1, 2 | Return to the wide and tight photo views |
 | 3–6 | Visit the driveway, reverse angle, distant lamps and opposite side |
+| 7, 8 | Frame the parked sedan with 50 mm or 80 mm optics |
 | M | Toggle synthesized wind and positional electrical hum |
 | F | Toggle fullscreen |
 | Touch | Drag on the left to move and on the right to look |
@@ -37,7 +40,9 @@ The two framing presets are calibrated for a 4:3 viewport. Other shapes retain v
 
 ## Render and inspect
 
-Safari and iOS default to WebGL 2. Other browsers try WebGPU first. Use `?gl` to request WebGL 2 or `?gpu` to try WebGPU on Safari. On WebGL 2 a single TSL loop evaluates the unshadowed point lights. This keeps the material shaders smaller and retains the shadowed streetlights, paint, glass and pavement detail.
+Use `?view=8&focus=5&fstop=2` to set a fixed five-metre focus distance and f/2. Adjust `focus` in metres or omit it to follow the depth of the subject near the center. The wheel changes focal length without moving the camera.
+
+Safari, iOS and software fallback adapters default to WebGL 2 in walk mode. Other browsers try hardware WebGPU first. Use `?gl` to request WebGL 2 or `?gpu` to try WebGPU on Safari. On both paths a single TSL loop evaluates the unshadowed point lights. This keeps the material shaders smaller and retains the shadowed streetlights, paint, glass and pavement detail.
 
 The loading bar advances when setup stages finish. The percentage represents weighted stages and can pause during shader compilation. It reaches 100% after the GPU finishes the first frame. If WebGPU validation or WebGL shader linking fails on that frame, the loading screen offers the other renderer when available.
 
@@ -54,15 +59,20 @@ npm test
 npm run build
 npx playwright install chromium --only-shell
 node input.check.js
+node geometry.check.js
+node resolve.check.js
 npx playwright install webkit
 node compat.check.js
-FILE=1 W=1280 npm run check -- 1 2 3 4 5 6
+FILE=1 W=1280 npm run check -- 1 2 3 4 5 6 7 8
+FILE=1 DETAIL=1 W=1280 npm run check
 FILE=1 WALK=1 W=768 PREFIX=walk npm run check
 FILE=1 GL=1 W=3840 npm run check -- 1
 FILE=1 GL=1 W=2560 npm run check -- 2
 ```
 
-The WebKit check opens the standalone file, records loading progress, saves `frames/loading.png` and `frames/webkit.png`, and measures the SUV doors, sedan roof, trunk, rear window and road. Set `URL` to check a served build. Linux WebKit uses a different graphics driver from Apple Safari.
+The DETAIL route captures the garage jamb, utility pole, concrete apron, rear wheel and road from fixed positions at close range.
+
+The WebKit check opens the standalone file, records loading progress, saves `frames/loading.png` and `frames/webkit.png`, and measures the SUV doors, sedan roof, trunk, rear window, hedge and road. Set `URL` to check a served build. Linux WebKit uses a different graphics driver from Apple Safari.
 
 The ten walking views document the geometry inspection before the final double-sided shadow adjustment and lighting rebake. The WALK route in `route.js` turns thirty degrees each way, walks around the sedan and approaches the garage. It steps the regular movement and collision handlers at 60 Hz. Camera orientation is set independently at each stop. The commands use POSIX environment variable syntax. Still mode fixes the cloud clock and disables adaptive pixel scaling. The renderer writes PNGs in `frames/`. The software adapter may take several minutes per high-resolution frame. Set `CHROME` to use an existing Chromium executable. Without `FILE=1`, start the development server first.
 

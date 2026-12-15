@@ -2,7 +2,9 @@
 // cull the trees behind the viewer without a draw call for each leaf.
 import * as T from 'three/webgpu'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { mat, mesh, rng, block } from './world.js'
+import { mesh, rng, block } from './world.js'
+import { normalMap, texture, vec2 } from 'three/tsl'
+import { barkMaps } from './plantRelief.js'
 import { LeafMaterial } from './leaf.js'
 
 const V = (...p) => new T.Vector3(...p),
@@ -16,17 +18,17 @@ const side = (v) =>
 
 // Tiled grain and small overlapping leaves preserve surface detail when the
 // finer shoots shrink below one pixel. Their size follows the metre scale.
-function grain(bark) {
+function grain() {
   const N = 512,
     data = new Uint8Array(N * N * 4),
-    random = rng(bark ? 114 : 115)
+    random = rng(115)
   const values = new Float32Array(N * N).fill(0.26)
-  for (let k = 0; k < (bark ? 5900 : 11000); k++) {
+  for (let k = 0; k < 11000; k++) {
     const a = N * random(),
       b = N * random(),
-      w = bark ? 1 + 2 * random() : 3 + 4 * random(),
-      h = bark ? 6 + 19 * random() : 2 + 2 * random()
-    const slope = (random() - 0.5) * (bark ? 0.26 : 2),
+      w = 3 + 4 * random(),
+      h = 2 + 2 * random()
+    const slope = (random() - 0.5) * 2,
       shade = 0.23 + 0.77 * random()
     for (let j = -Math.ceil(h); j <= h; j++) {
       const x = a + slope * j
@@ -94,12 +96,15 @@ export function plants() {
     r = (lo, hi) => lo + (hi - lo) * rand()
   const choose = (a) => a[Math.floor(rand() * a.length)]
   const tint = (c, v) => new T.Color(c).multiplyScalar(v)
-  const bark = mat(0xffffff, 0.93, 0, { vertexColors: true, side: T.DoubleSide })
-  const leaves = new LeafMaterial(grain(false), true),
-    hedge = new LeafMaterial(grain(false))
+  const maps = barkMaps()
+  const bark = new T.MeshStandardNodeMaterial({ map: maps.color, vertexColors: true, side: T.DoubleSide })
+  const detail = texture(maps.normal)
+  bark.normalNode = normalMap(detail, vec2(0.82))
+  bark.roughnessNode = detail.a
+  const leaves = new LeafMaterial(grain(), true),
+    hedge = new LeafMaterial(grain())
   leafDensity(leaves.map, true)
   leafDensity(hedge.map, false)
-  bark.map = grain(true)
   bark.color.setScalar(1.42)
   const oak = [0x544329, 0x594432, 0x785435, 0x624634],
     laurel = [0x454d25, 0x3a4c25, 0x3c4427, 0x545e30],
@@ -118,6 +123,9 @@ export function plants() {
     return { directions, triangles }
   })
   const stems = []
+  // V is arclength down the branch. U wraps the full circumference and
+  // duplicates the final point so no triangle crosses the cylindrical seam.
+  let barkUV = null
   // One normalized byte per optical channel, populated only on leaf blades.
   // First vertex orders are petiole-first, edge-first or a triangular tip.
   const laminae = []
@@ -166,8 +174,12 @@ export function plants() {
       geo.setAttribute(key, new T.Float32BufferAttribute(val, 3))
     geo.setIndex(index)
     const wood = label === 'Winter maple'
-    if (!wood) leafAttributes(geo)
-    {
+    if (wood) {
+      geo.setAttribute('uv', new T.Float32BufferAttribute(barkUV, 2))
+      barkUV = null
+      stems.length = 0
+    } else {
+      leafAttributes(geo)
       const uv = new Float32Array((pos.length * 2) / 3)
       for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) {
         const x = pos[i],
@@ -179,12 +191,42 @@ export function plants() {
           continue
         }
         uv[j] = x * 0.54 + z * 0.68 + 0.003 * Math.sin(y * 4)
-        uv[j + 1] = y * (wood ? 0.35 : 0.64) + (x - z) * (wood ? 0.013 : 0.17)
+        uv[j + 1] = y * 0.64 + (x - z) * 0.17
       }
-      if (!wood) for (const [first, last] of stems) uv.fill(0.03125, first * 2, last * 2)
+      // Align the texture tangent basis with the actual folded blades.
+      // Grouped distant tufts retain the continuous canopy UVs.
+      const blades = geo.attributes.lamina.array
+      for (let j = 0; j < uv.length; j += 2) {
+        if (blades[j * 2 + 3] < 100) continue
+        uv[j] = blades[j * 2] / 255
+        uv[j + 1] = blades[j * 2 + 1] / 255
+      }
+      // Reserve a padded 24 by 24 texel UV island in the opaque 32 by
+      // 32 corner of the leaf atlas. Even non-transmitting wood needs
+      // a nonsingular tangent frame when batched with the leaves.
+      for (const [first, ring, rows] of stems) {
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < ring; col++) {
+            const off = 2 * (first + row * ring + col)
+            uv[off] = (4 + (24 * col) / (ring - 1)) / 512
+            uv[off + 1] = (4 + (24 * row) / (rows - 1)) / 512
+          }
+        }
+      }
+      // The shader uses normalized blade coordinates in exponentials.
+      // Expand the compact source after extracting each UV island so GL and
+      // WebGPU interpolate the same floating point range on cutout geometry.
+      geo.setAttribute(
+        'lamina',
+        new T.Float32BufferAttribute(
+          Float32Array.from(blades, (x) => x / 255),
+          4,
+        ),
+      )
       stems.length = 0
       geo.setAttribute('uv', new T.BufferAttribute(uv, 2))
     }
+    if (shadow && !wood) geo.computeTangents()
     const o = mesh(geo, shadow ? (wood ? bark : hedge) : leaves, 0, 0, 0)
     o.name = label
     o.castShadow = o.receiveShadow = shadow
@@ -195,7 +237,10 @@ export function plants() {
   }
   // Join elliptical rings to produce continuous, gently tapering limbs.
   function limb(path, base, top, c, sides = 5) {
-    stems.push([pos.length / 3, pos.length / 3 + path.length * sides])
+    const ring = sides + 1
+    if (!barkUV) stems.push([pos.length / 3, ring, path.length])
+    const u0 = path[0].x * 0.173 + path[0].z * 0.19
+    let v0 = path[0].y / 1.54
     let axis = side(path[1].clone().sub(path[0]).normalize())
     const ridges = Array.from({ length: sides }, () => [r(0.85, 1.12), r(0.64, 1.24)])
     for (let j = 0; j < path.length; j++) {
@@ -208,19 +253,22 @@ export function plants() {
       const t = j / (path.length - 1),
         radius = base + (top - base) * t
       const start = pos.length / 3
-      for (let k = 0; k < sides; k++) {
-        const a = (k * TAU) / sides,
+      if (barkUV && j) v0 += path[j].distanceTo(path[j - 1]) / 1.54
+      for (let k = 0; k < ring; k++) {
+        const a = ((k % sides) * TAU) / sides,
           n = axis.clone().multiplyScalar(Math.cos(a)).addScaledVector(cross, Math.sin(a))
-        const [width, shade] = ridges[k]
+        const [width, shade] = ridges[k % sides]
         const i = vertex(path[j].clone().addScaledVector(n, radius * width), n, c, shade)
-        if (j > 0) {
-          const next = start + ((k + 1) % sides)
-          index.push(i - sides, next - sides, i, i, next - sides, next)
+        if (barkUV) barkUV.push(u0 + k / sides, v0)
+        if (j > 0 && k < sides) {
+          const next = start + ((k + 1) % ring)
+          index.push(i - ring, next - ring, i, i, next - ring, next)
         }
       }
     }
   }
   function maple(x, z, h, depth) {
+    barkUV = []
     const streetTree = x > 0 && z > -58 && z < -55
     const westTree = x < 0 && z === -14.8
     const wood = tint(streetTree ? 0xa38c64 : 0x877360, r(0.68, 1.07) * (westTree ? 0.47 : 1))
@@ -239,14 +287,17 @@ export function plants() {
             .addScaledVector(up, 0.017 * i * i * length),
         )
       const first = pos.length / 3
+      let along = base.y / 1.54
       for (let i = 0; i < 4; i++) {
+        if (i > 0) along += points[i].distanceTo(points[i - 1]) / 1.54
         const w = width * (1 - i * 0.28)
-        for (let j = 0; j < 3; j++) {
-          const n = sideAxis.clone().applyAxisAngle(axis, (j * TAU) / 3)
+        for (let j = 0; j <= 3; j++) {
+          const n = sideAxis.clone().applyAxisAngle(axis, ((j % 3) * TAU) / 3)
+          barkUV.push(j / 3, along)
           const id = vertex(points[i].clone().addScaledVector(n, w), n, wood, 0.48)
-          if (i) {
-            const next = first + i * 3 + ((j + 1) % 3)
-            index.push(id - 3, next - 3, id, id, next - 3, next)
+          if (i && j < 3) {
+            const next = first + i * 4 + j + 1
+            index.push(id - 4, next - 4, id, id, next - 4, next)
           }
         }
       }

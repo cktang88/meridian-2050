@@ -76,7 +76,10 @@ export async function measure() {
     const v = tight[(y + 26) * size + Math.floor(x)]
     let base = 0
     for (let k = -7; k <= 7; k++) base += tight[(y + 26 + k) * size + Math.floor(x)] / 15
-    fibres[i] = clamp(128 + 3.5 * (v - base), 0, 255)
+    // Attenuate the measured residual near the top and bottom of the
+    // strip to avoid a discontinuity where the longitudinal grain wraps.
+    const fadeEnds = fade(Math.min(y, 767 - y), 0, 18)
+    fibres[i] = clamp(128 + fadeEnds * 3.5 * (v - base), 0, 255)
   }
   timber = field(fibres, 32, 768)
   timber.wrapS = T.MirroredRepeatWrapping

@@ -1,7 +1,18 @@
 // Dormant warm-season turf. The sod edge, footprints and cut blades are
 // evaluated from the same curb station rather than a rectangular lawn mask.
 import * as T from 'three/webgpu'
-import { normalViewGeometry, attribute, positionLocal, vec3 } from 'three/tsl'
+import {
+  faceDirection,
+  normalMap,
+  texture,
+  smoothstep as filterStep,
+  uv,
+  fwidth,
+  positionLocal,
+  vec2,
+  vec3,
+} from 'three/tsl'
+import { turfRelief } from './plantRelief.js'
 import { GrassMaterial } from './scattering.js'
 import { seconds } from './lighting.js'
 import { rng, mesh } from './world.js'
@@ -62,14 +73,16 @@ export function undergrowth() {
   const p = [],
     rgb = [],
     norm = [],
-    fractions = []
+    tex = []
   const rand = rng(39107),
     range = (a, b) => a + rand() * (b - a)
   const palette = [0x725731, 0x544625, 0x927640, 0x645632, 0x806840, 0x83724a, 0x5a472e, 0x777043].map(
     (x) => new T.Color(x),
   )
-  function vertex(x, y, z, c, f, nx, ny, nz, t = 0) {
-    fractions.push(t)
+  // One normalized 16-bit pair occupies the old float height slot. The
+  // lower half of the atlas follows grass, the upper half follows oak leaves.
+  function vertex(x, y, z, c, f, nx, ny, nz, lateral, along, oak = false) {
+    tex.push(Math.round(32767.5 * (1 + lateral)), (oak ? 32768 : 0) + 1024 + Math.round(30720 * along))
     p.push(x, y, z)
     rgb.push(c.r * f, c.g * f, c.b * f)
     norm.push(nx, ny, nz)
@@ -142,6 +155,7 @@ export function undergrowth() {
             -tx * slope - tz * side * n * 0.31,
             0.44 + 0.56 * normY,
             -tz * slope + tx * side * n * 0.31,
+            side,
             u,
           )
         }
@@ -203,6 +217,9 @@ export function undergrowth() {
         cos(t) * v + d * sin(t),
         1,
         sin(t) * v - d * cos(t),
+        u / 0.59,
+        k / 9,
+        true,
       )
     }
     for (let k = 1; k < profile.length; k++)
@@ -223,11 +240,23 @@ export function undergrowth() {
   geo.setAttribute('position', new T.Float32BufferAttribute(p, 3))
   geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
   geo.setAttribute('normal', new T.Float32BufferAttribute(norm, 3))
-  geo.setAttribute('bladeHeight', new T.Float32BufferAttribute(fractions, 1))
+  geo.setAttribute('uv', new T.Uint16BufferAttribute(tex, 2, true))
   geo.normalizeNormals()
   const litter = new GrassMaterial({ roughness: 0.93, vertexColors: true, side: T.DoubleSide })
-  litter.normalNode = normalViewGeometry
-  const tip = attribute('bladeHeight', 'float')
+  const atlas = texture(turfRelief(), uv())
+  const footprint = fwidth(uv())
+  const resolved = filterStep(0.08, 0.5, footprint.x.max(footprint.y.mul(2))).oneMinus()
+  // The paired surfaces share their upward clump normal. Undo the
+  // double-sided face flip after applying the tangent-space perturbation.
+  litter.normalNode = normalMap(atlas, vec2(resolved.mul(0.71))).mul(faceDirection)
+  litter.colorNode = vec3(atlas.a.sub(0.502).mul(resolved).mul(0.46).add(1))
+  litter.roughnessNode = resolved.mul(-0.12).add(0.93)
+  const tip = uv()
+    .y.mul(65535)
+    .sub(1024)
+    .div(30720)
+    .saturate()
+    .mul(filterStep(0.49, 0.51, uv().y).oneMinus())
   litter.tip = tip
   // Correlated breeze, with the base stationary. The fallen leaves carry a
   // zero height and stay fixed on the pavement.

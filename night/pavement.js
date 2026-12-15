@@ -1,6 +1,17 @@
 import { pavementSignal } from './survey.js'
 import * as T from 'three/webgpu'
-import { texture, positionWorld, vec2, vec3, normalMap, smoothstep, mix, fwidth, abs } from 'three/tsl'
+import {
+  texture,
+  uv as meshUV,
+  positionWorld,
+  vec2,
+  vec3,
+  normalMap,
+  smoothstep,
+  mix,
+  fwidth,
+  abs,
+} from 'three/tsl'
 import { rng } from './world.js'
 
 // Milled aggregate, shallow pits, sand and fines. R and G are Sobel slopes,
@@ -36,13 +47,31 @@ export function strata(seed, concrete = false) {
         grain[index] = (polarity > 0 ? lum - 0.22 : -0.34) * (1 - disk * 0.4)
       }
   }
+  // Concrete gets a dragged broom finish in the direction of the pour.
+  // Each bristle leaves a shallow wandering line, interrupted by exposed stone.
+  if (concrete) {
+    const bristles = Float32Array.from({ length: n }, () => rand() - 0.5)
+    for (let x = 0; x < n; x++) {
+      const t = (x / n) * Math.PI * 2
+      const drift = Math.sin(2 * t) * 1.42 + Math.cos(5 * t) * 0.44 + Math.sin(17 * t) * 0.12
+      for (let y = 0; y < n; y++) {
+        const v = y + drift + 0.67 * Math.sin((y * Math.PI) / 64 + t)
+        const a = Math.floor(v),
+          k = idx(x, y)
+        const pull = bristles[a & mask] + (bristles[(a + 1) & mask] - bristles[a & mask]) * (v - a)
+        const drag = pull * Math.max(0.1, 1 - Math.abs(grain[k]) * 0.98)
+        h[k] += drag * 0.89
+        grain[k] = grain[k] * 0.59 + drag * 0.33
+      }
+    }
+  }
   const out = new Uint8ClampedArray(count * 4)
   for (let i = 0; i < count; i++) {
     const x = i & mask,
       y = i >> 10
     const dx = h[idx(x - 1, y)] - h[idx(x + 1, y)],
       dy = h[idx(x, y - 1)] - h[idx(x, y + 1)]
-    const slope = concrete ? 19 : 48
+    const slope = concrete ? 39 : 62
     out[4 * i] = 127 + dx * slope
     out[4 * i + 1] = 127 + dy * slope
     out[4 * i + 2] = 96 + grain[i] * 139 + rand() * 37
@@ -131,18 +160,33 @@ export function repairs() {
       )
     }
   }
-  const t = new T.CanvasTexture(c)
-  t.flipY = false
-  return repeat(t)
+  // R stores the crack stain. GB encode the slopes across its broken edges.
+  // Keep this in one texture so no extra sampler is required on WebGL.
+  const w = c.width,
+    h = c.height,
+    data = ctx.getImageData(0, 0, w, h).data
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = 4 * (y * w + x)
+      const l = x === 0 ? i : i - 4,
+        r = x === w - 1 ? i : i + 4
+      const u = y === 0 ? i : i - 4 * w,
+        d = y === h - 1 ? i : i + 4 * w
+      data[i + 1] = 127.5 + (data[l] - data[r]) * 0.55
+      data[i + 2] = 127.5 + (data[u] - data[d]) * 0.55
+    }
+  return repeat(new T.DataTexture(new Uint8Array(data.buffer), w, h))
 }
 
 export function pavement(m, tar, base, shade, grain) {
   const world = positionWorld.xz
-  const uv = world.div(tar ? 3.85 : 2.34)
+  const uv = meshUV().mul(m.userData.scale / (tar ? 3.85 : 2.34))
   const material = strata(tar ? 471 : 927, !tar)
   const chip = texture(material, uv)
   const fines = texture(material, uv.mul(1.717).add(0.311))
-  const patch = tar ? texture(repairs(), world.div(vec2(12, 32)).add(0.5)).r : grain.add(0.65)
+  const fissure = tar ? texture(repairs(), world.div(vec2(12, 32)).add(0.5)) : null
+  const patch = tar ? fissure.r : grain.sub(0.245).mul(0.38).add(0.9)
+  let tilt = tar ? fissure.gb.sub(0.5) : vec2(0)
   const grunge = texture(base, world.mul(0.048)).g
   const silt = texture(base, world.mul(0.31).add(0.183)).r
   const variance = grunge.mul(0.34).add(silt.mul(0.66))
@@ -168,6 +212,12 @@ export function pavement(m, tar, base, shade, grain) {
         .mul(tar ? 1.24 : 0.95)
         .add(1),
     )
+  // Porous dirt traps in sheltered depressions, then thins into small
+  // islands of silt across the concrete. All marks move with the surface.
+  const grit = smoothstep(0.08, 0.47, silt.add(salt.mul(0.51)))
+  let deposits = smoothstep(0.012, 0.18, patch.sub(0.775).abs())
+    .mul(0.82)
+    .add(smoothstep(3.54, 4.17, edge.add(variance.mul(0.56))).mul(0.45))
   if (!tar) {
     const stain = texture(base, world.mul(0.09)).r
     const drip = smoothstep(4.1, 4.85, edge).oneMinus()
@@ -175,20 +225,36 @@ export function pavement(m, tar, base, shade, grain) {
     const dirt = texture(base, world.mul(vec2(0.69, 0.19))).g
     const soil = smoothstep(0.135, 0.37, dirt).mul(0.43).add(0.57)
     m.colorNode = m.colorNode.mul(mix(1, soil, gutter))
-    const bands = positionWorld.z.add(0.98).fract().sub(0.5).abs()
+    const crossU = positionWorld.z.add(0.98).fract().sub(0.5)
+    const bands = crossU.abs()
     const width = fwidth(positionWorld.z).mul(0.61).max(0.004)
     const seam = smoothstep(0, width.add(0.008), bands)
       .oneMinus()
       .mul(width.mul(91).max(1).reciprocal())
       .mul(-0.54)
       .add(1)
-    const grout = positionWorld.x.add(0.32).mul(0.506).fract().sub(0.5).abs()
+    const crossV = positionWorld.x.add(0.32).mul(0.506).fract().sub(0.5)
+    const grout = crossV.abs()
     const across = fwidth(positionWorld.x).mul(0.33).max(0.002)
     const groove = smoothstep(0, across.add(0.004), grout)
       .oneMinus()
       .mul(across.mul(192).max(1).reciprocal())
       .mul(-0.56)
       .add(1)
+    const gap = mix(grout.mul(1.98), bands, drip)
+    const pocket = smoothstep(0.004, 0.019, gap)
+      .oneMinus()
+      .mul(0.49)
+      .add(smoothstep(0.012, 0.099, gap).oneMinus().mul(0.51))
+    deposits = pocket
+      .mul(0.66)
+      .add(gutter.mul(0.53))
+      .add(smoothstep(0.055, 0.115, dirt).oneMinus().mul(0.13))
+    // Both shoulders of a saw cut tip away from the flat pavement.
+    tilt = vec2(
+      crossV.sign().mul(groove.sub(1)).mul(drip.oneMinus()),
+      crossU.sign().mul(seam.sub(1)).mul(drip),
+    ).mul(0.55)
     // Exposed stones along the rolled lip and black silt at the asphalt join.
     const low = smoothstep(0.006, 0.019, positionWorld.y.add(salt.mul(0.012)))
     const wear = mix(0.77, 1.39, low).mul(salt.mul(1.67).add(1))
@@ -205,12 +271,25 @@ export function pavement(m, tar, base, shade, grain) {
     const apron = ramp.mul(smoothstep(1.79, 2.68, world.y.add(4.44).abs()).oneMinus())
     m.colorNode = m.colorNode.mul(mix(1, stainEdge.mul(0.33).add(0.69), apron))
   }
-  const surfaceNormal = vec3(chip.rg.add(fines.rg.sub(0.5).mul(0.68)), 0.995)
-  m.normalNode = normalMap(surfaceNormal, vec2(tar ? 1.18 : 0.72))
+  const soilMask = deposits.mul(grit.mul(0.76).add(0.24)).saturate()
+  m.colorNode = m.colorNode.mul(mix(vec3(1), vec3(0.56, 0.38, 0.205), soilMask))
+  // A second band of centimetre-scale slope survives minification of
+  // the smallest grains. Filter the fine lobe before highlights start to alias.
+  const coarse = texture(material, uv.mul(0.323).add(0.179))
+  const footprint = fwidth(uv).length().mul(1024)
+  const micro = smoothstep(0.8, 4.5, footprint).oneMinus()
+  const slope = chip.rg
+    .sub(0.5)
+    .add(fines.rg.sub(0.5).mul(micro.mul(0.69)))
+    .add(coarse.rg.sub(0.5).mul(tar ? 0.51 : 0.39))
+    .add(tilt)
+  m.normalNode = normalMap(vec3(slope.add(0.5), 1), vec2(tar ? 1.16 : 1.02))
   m.roughnessNode = chip.a
     .add(tar ? tread.mul(-0.116) : 0.095)
     .sub(salt.mul(0.26))
     .add(patch.sub(0.74).mul(0.58))
+    .add(micro.oneMinus().mul(0.038))
+    .add(soilMask.mul(0.14))
     .clamp(0.34, 0.98)
 }
 

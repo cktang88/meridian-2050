@@ -4,12 +4,36 @@
 // https://www.continental-tires.com/tire-knowledge/tire-components/
 // https://www.continental-tires.com/tire-knowledge/tire-markings/
 import * as T from 'three/webgpu'
-import { normalViewGeometry, positionViewDirection, texture, uv } from 'three/tsl'
+import { normalMap, vec2, normalViewGeometry, positionViewDirection, texture, uv } from 'three/tsl'
 import { mesh, rng } from './world.js'
 
 const TAU = Math.PI * 2
 const { abs, sin, cos, max, min } = Math
 const compounds = new Map()
+
+// Encode a tangent-space normal map from a linear height field. U wraps on
+// the circumferential axis and V stops at the edges of the material atlas.
+// Unequal scales account for the physical aspect ratio of each chart.
+function reliefMap(height, w, h, scaleU, scaleV) {
+  const data = new Uint8Array(w * h * 4)
+  for (let y = 0; y < h; y++) {
+    const u = scaleU(y),
+      v = scaleV(y)
+    const lo = max(y - 1, 0) * w,
+      hi = min(y + 1, h - 1) * w
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x
+      const dx = (height[y * w + ((x + w - 1) % w)] - height[y * w + ((x + 1) % w)]) * u
+      const dy = (height[lo + x] - height[hi + x]) * v
+      const z = 127.5 / Math.sqrt(dx * dx + dy * dy + 1)
+      data[i * 4] = Math.round(127.5 + z * dx)
+      data[i * 4 + 1] = Math.round(127.5 + z * dy)
+      data[i * 4 + 2] = Math.round(127.5 + z)
+      data[i * 4 + 3] = 255
+    }
+  }
+  return data
+}
 
 // Separate texture bands for embossed lettering and the abraded running face.
 // The sidewall sizes are estimates from the modeled rim and rolling radius.
@@ -134,8 +158,18 @@ function compound(suv) {
   const material = new T.MeshStandardMaterial({
     map,
     roughnessMap: wrap(rough),
-    bumpMap: wrap(height, T.RedFormat),
-    bumpScale: 0.0022,
+    // Printed sidewall relief and worn tread have different texel pitches.
+    // Scale the central differences by half the inverse pitch of each band.
+    normalMap: wrap(
+      reliefMap(
+        height,
+        W,
+        H,
+        (y) => (suv ? 0.0031 : 0.0036) * (y > 128 ? 0.84 : 1),
+        (y) => (suv ? 0.003 : 0.0038) * (y > 128 ? 0.58 : 1),
+      ),
+    ),
+    normalMapType: T.TangentSpaceNormalMap,
     vertexColors: true,
   })
   compounds.set(suv, material)
@@ -153,7 +187,7 @@ export function radialTire(group, s, z, hub, cy, radius, rim, suv) {
   const phase = (z < 0 ? 0.16 : 0.38) + s * 0.096
   const crown = (x) => radius - 0.003 * (x / w) ** 2 - 0.013 * (x / w) ** 10
   const depth = suv ? 0.0084 : 0.0067
-  const add = (turn, x, r, v, value) => {
+  const add = (turn, x, r, v, value, face = 1) => {
     const a = turn * TAU
     const y = cy + r * cos(a)
     // A short flat contact patch flares the loaded sidewalls but leaves the
@@ -162,7 +196,7 @@ export function radialTire(group, s, z, hub, cy, radius, rim, suv) {
     const flex = T.MathUtils.smoothstep(r, rim + 0.009, radius - 0.028)
     const bulge = 0.008 * compression * flex * (x / side) ** 3
     p.push(s * (hub + x + bulge), 0.5 * (y + Math.hypot(y, 0.002)), z + r * sin(a))
-    uv.push(phase - s * turn, v / 256)
+    uv.push(phase - s * turn * face, v / 256)
     const tone = value * (1 - 0.49 * compression * flex)
     tint.push(tone, tone, tone)
   }
@@ -194,13 +228,25 @@ export function radialTire(group, s, z, hub, cy, radius, rim, suv) {
     [w + 0.005, radius - 0.024, 12, 0.92],
     [w, crown(w) - depth, 10, 0.65],
   ]
-  const shell = profile.map(([x, ...r]) => [-x, ...r])
-  for (let i = -8; i <= 8; i++) {
-    const x = (w * i) / 9
-    shell.push([x, crown(x) - depth, 11, 0.42])
+  // At the shoulder the two sidewall charts meet the tread atlas. Split
+  // vertices there to avoid collapsed UV triangles and flip the inboard
+  // lettering so it reads from the opposite direction.
+  const seams = []
+  const wrapGrid = (cols, point) => {
+    const first = p.length / 3
+    grid(97, cols, point)
+    for (let j = 0; j < cols; j++) seams.push([first + j, first + j + 96 * cols])
   }
-  shell.push(...profile.reverse())
-  grid(97, shell.length, (i, j) => add(i / 96, ...shell[j]))
+  for (const face of [-1, 1]) {
+    wrapGrid(profile.length, (i, j) => {
+      const [x, r, v, tone] = profile[face < 0 ? j : profile.length - j - 1]
+      add(i / 96, x * face, r, v, tone, face)
+    })
+  }
+  wrapGrid(19, (i, j) => {
+    const x = (w * (j - 9)) / 9
+    add(i / 96, x, crown(x) - depth, 139 + 52 * (x / w + 1), 0.42)
+  })
   // Five bands separated by four drainage grooves. Vary pitch with a
   // periodic function to close the tread cleanly after one revolution.
   const cut = [-1, -0.584, -0.196, 0.196, 0.584, 1]
@@ -233,6 +279,21 @@ export function radialTire(group, s, z, hub, cy, radius, rim, suv) {
   geo.setAttribute('color', new T.Float32BufferAttribute(tint, 3))
   geo.setIndex(idx)
   geo.computeVertexNormals()
+  // The first and last rings coincide geometrically but U differs by one.
+  // Preserve that texture wrap and reconcile both sides of the shading frame.
+  const frame = new T.Vector3(),
+    other = new T.Vector3()
+  const join = (attribute) => {
+    for (const [first, last] of seams) {
+      frame.fromBufferAttribute(attribute, first)
+      frame.add(other.fromBufferAttribute(attribute, last)).normalize()
+      attribute.setXYZ(first, frame.x, frame.y, frame.z)
+      attribute.setXYZ(last, frame.x, frame.y, frame.z)
+    }
+  }
+  join(geo.attributes.normal)
+  geo.computeTangents()
+  join(geo.attributes.tangent)
   mesh(geo, compound(suv), 0, 0, 0, group)
 }
 
@@ -265,7 +326,17 @@ export function polycarbonate() {
         film[dx + n * dy] += 67
       }
     }
-    coating = new T.DataTexture(film, n, n, T.RedFormat)
+    // Pack scuff relief and local roughness together so the clear housing
+    // needs only one sampler on the WebGL path.
+    const detail = reliefMap(
+      film,
+      n,
+      n,
+      () => 0.003,
+      () => 0.008,
+    )
+    for (let i = 0; i < film.length; i++) detail[4 * i + 3] = film[i]
+    coating = new T.DataTexture(detail, n, n)
     coating.generateMipmaps = true
     coating.minFilter = T.LinearMipmapLinearFilter
     coating.magFilter = T.LinearFilter
@@ -291,7 +362,9 @@ export function polycarbonate() {
     .pow(5)
     .mul(1 - f0PC)
     .add(f0PC)
-  shell.roughnessNode = texture(coating, uv()).r.mul(0.229).add(0.076)
+  const film = texture(coating, uv())
+  shell.roughnessNode = film.a.mul(0.229).add(0.076)
+  shell.normalNode = normalMap(film.rgb, vec2(0.017))
   return shell
 }
 

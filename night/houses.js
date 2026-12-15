@@ -1,10 +1,9 @@
 import * as T from 'three/webgpu'
+import { enamelRelief, wallRelief } from './buildingRelief.js'
 import { mat, scene, box, rod, block, mesh, batch, rng, bulbs } from './world.js'
-const random = rng(82)
 
-const patina = rng(917)
 // Rain runs along pressed-metal seams. Grit collects on the lower rail and seal.
-function enamel() {
+function enamel(wear) {
   const c = document.createElement('canvas'),
     w = 1024,
     h = 512
@@ -24,35 +23,33 @@ function enamel() {
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, w, h)
   for (let i = 0; i < 1900; i++) {
-    const x = patina() * w,
-      y = (0.5 + Math.floor(patina() * 4)) * 128 - 48
-    const len = (0.04 + patina()) * 78
+    const x = wear() * w,
+      y = (0.5 + Math.floor(wear() * 4)) * 128 - 48
+    const len = (0.04 + wear()) * 78
     const fade = ctx.createLinearGradient(x, y, x, y + len)
-    fade.addColorStop(0, 'rgba(73,58,45,' + patina() * 0.111 + ')')
+    fade.addColorStop(0, 'rgba(73,58,45,' + wear() * 0.111 + ')')
     fade.addColorStop(1, 'rgba(73,58,45,0)')
     ctx.fillStyle = fade
-    ctx.fillRect(x, y, 0.65 + patina() * 2, len)
+    ctx.fillRect(x, y, 0.65 + wear() * 2, len)
   }
   for (let i = 0; i < 6400; i++) {
-    ctx.fillStyle = patina() < 0.56 ? '#68482c33' : '#52351f20'
-    ctx.fillRect(patina() * w, h - 74 * patina() ** 4, 1 + patina() * 2, 1 + patina() * 1.4)
+    ctx.fillStyle = wear() < 0.56 ? '#68482c33' : '#52351f20'
+    ctx.fillRect(wear() * w, h - 74 * wear() ** 4, 1 + wear() * 2, 1 + wear() * 1.4)
   }
   let pixels = ctx.getImageData(0, 0, w, h)
   for (let i = 0; i < pixels.data.length; i += 4) {
-    const v = patina() * 19 - 9.5
+    const v = wear() * 19 - 9.5
     for (let k = 0; k < 3; k++) pixels.data[i + k] += v
   }
   ctx.putImageData(pixels, 0, 0)
   const map = new T.CanvasTexture(c)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 8
-  const bumpMap = map.clone()
-  bumpMap.colorSpace = T.NoColorSpace
-  return mat(0xf8edda, 0.46, 0.067, { map, bumpMap, bumpScale: 0.0039 })
+  return mat(0xf8edda, 0.46, 0.067, { map, normalMap: enamelRelief() })
 }
 
 // One repeat covers 2.1 m of wall or 2.4 m of sloping roof.
-function masonry(kind) {
+function masonry(kind, textureNoise, wear) {
   const c = document.createElement('canvas')
   c.width = c.height = 1024
   const g = c.getContext('2d', { willReadFrequently: true }),
@@ -61,12 +58,16 @@ function masonry(kind) {
   g.fillStyle = brick ? '#b49a85' : '#282322'
   g.fillRect(0, 0, 1024, 1024)
   const w = brick ? 1024 / 9 : clap ? 1024 : 128,
-    h = 1024 / (brick ? 27 : 16)
+    h = 1024 / (brick ? 28 : 16)
   for (let j = 0; j < Math.round(1024 / h); j++) {
+    // The half units at both ends of an offset course are the same brick.
+    let wrapTone
     for (let i = clap ? 0 : -(j % 2) * w * 0.5; i < 1024; i += w) {
       const y = j * h,
-        v = random() * 24,
+        variation = textureNoise() * 24,
+        v = i + w > 1024.1 ? wrapTone : variation,
         grad = g.createLinearGradient(i, y, i, y + h)
+      if (i < 0) wrapTone = variation
       const base = brick
         ? [102 + v * 2.2, 57 + v, 41 + v]
         : clap
@@ -85,38 +86,57 @@ function masonry(kind) {
       g.fillRect(i, y, w - (clap ? 0 : brick ? 4 : 2), h - (brick ? 4 : clap ? 1 : 2))
       if (brick) {
         for (let k = 0; k < 32; k++) {
-          g.fillStyle = random() > 0.5 ? '#381f1515' : '#ecd2b519'
-          g.fillRect(i + random() * (w - 16), y + random() * (h - 8), 10 * random(), 3 * random())
+          g.fillStyle = textureNoise() > 0.5 ? '#381f1515' : '#ecd2b519'
+          g.fillRect(
+            i + textureNoise() * (w - 16),
+            y + textureNoise() * (h - 8),
+            10 * textureNoise(),
+            3 * textureNoise(),
+          )
         }
       }
     }
   }
-  // Overlap, granular streaking and narrow shadow lines at the shingle butts.
+  // Exact repeating shingle lengths with a staggered starting point. Wrap
+  // the last tab into the first column, including its rain line and butt cut.
+  let tabs
   if (!clap && !brick) {
+    tabs = new Float32Array(1024 * 16 * 2)
     for (let y = 0; y < 1024; y += 64) {
-      for (let i = -48; i < 1024; ) {
-        const span = 24 + patina() * 116
-        const drop = patina() * 6
-        g.fillStyle = patina() < 0.6 ? '#160c0a26' : '#d6c8af14'
-        g.fillRect(i, y + 4, span, 57 + drop)
-        g.fillStyle = '#171518aa'
-        g.fillRect(i, y + 57 + drop, span, 6)
-        g.fillRect(i, y + 40, 3, 18)
-        g.fillStyle = '#e0d2bd44'
-        g.fillRect(i, y + 55 + drop, span, 2)
+      const origin = Math.floor(wear() * 110)
+      for (let i = origin; i < 1024 + origin; ) {
+        let span = Math.floor(42 + wear() * 92)
+        const left = 1024 + origin - i
+        if (left - span < 38) span = left
+        const drop = Math.floor(wear() * 6),
+          tone = wear() < 0.6 ? '#160c0a26' : '#d6c8af14'
+        for (const start of [i, i - 1024]) {
+          g.fillStyle = tone
+          g.fillRect(start, y + 4, span, 54 + drop)
+          g.fillStyle = '#171518aa'
+          g.fillRect(start, y + 57 + drop, span, 7 - drop)
+          g.fillRect(start, y + 40, 3, 18)
+          g.fillStyle = '#e0d2bd44'
+          g.fillRect(start, y + 55 + drop, span, 2)
+        }
+        for (let j = 0; j < span; j++) {
+          const k = 2 * (y * 16 + ((i + j) & 1023))
+          tabs[k] = 57 + drop
+          tabs[k + 1] = Math.min(j, span - j)
+        }
         i += span
       }
     }
   }
   for (let i = 0; i < 2150; i++) {
-    const x = patina() * 1024,
-      y = patina() * 1024
+    const x = wear() * 1024,
+      y = wear() * 1024
     g.fillStyle = brick ? '#4d261015' : clap ? '#513b1f0b' : '#433c3220'
-    g.fillRect(x, y, 1 + patina() * 5, patina() * (clap ? 90 : 30))
+    g.fillRect(x, y, 1 + wear() * 5, wear() * (clap ? 90 : 30))
   }
   let im = g.getImageData(0, 0, 1024, 1024)
   for (let i = 0; i < im.data.length; i += 4) {
-    const v = (random() - 0.5) * (clap ? 11 : brick ? 42 : 84)
+    const v = (textureNoise() - 0.5) * (clap ? 11 : brick ? 42 : 84)
     for (let k = 0; k < 3; k++) im.data[i + k] += v
   }
   g.putImageData(im, 0, 0)
@@ -124,38 +144,49 @@ function masonry(kind) {
   map.colorSpace = T.SRGBColorSpace
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.anisotropy = 8
-  let bumpMap = map.clone()
-  bumpMap.colorSpace = T.NoColorSpace
-  return mat(0xffffff, 0.86, 0, { map, bumpMap, bumpScale: clap ? 0.008 : brick ? 0.015 : 0.024 })
+  return mat(0xffffff, clap ? 0.64 : brick ? 0.84 : 0.91, 0, { map, normalMap: wallRelief(kind, tabs) })
 }
 
 // Stamped steel panels with stepped, beveled edges.
 function raisedPanel() {
+  // Split the four mitres and isolate the broad flat centre. Sharing the
+  // corner normals across these planes makes a flat steel panel look inflated.
   const p = [],
     idx = []
-  for (const [x, r] of [
+  const contour = [
     [0, 0],
+    [0.002, 0.003],
+    [0.016, 0.011],
     [0.018, 0.014],
     [0.018, 0.024],
+    [0.016, 0.028],
+    [0.005, 0.043],
     [0.004, 0.046],
     [0.004, 0.054],
+    [0.006, 0.057],
+    [0.017, 0.067],
     [0.018, 0.07],
-  ]) {
-    const k = p.length / 3
-    for (const [a, b] of [
-      [1, 1],
-      [1, -1],
-      [-1, -1],
-      [-1, 1],
-    ])
-      p.push(x, a * (0.217 - r), b * (0.273 - r))
-    if (k)
-      for (let j = 0; j < 4; j++) {
-        const n = k + ((j + 1) % 4)
-        idx.push(k + j, n, n - 4, k + j, n - 4, k + j - 4)
-      }
+  ]
+  const corners = [
+    [1, 1],
+    [1, -1],
+    [-1, -1],
+    [-1, 1],
+  ]
+  const vertex = (j, x, r) => {
+    const [a, b] = corners[j % 4]
+    p.push(x, a * (0.217 - r), b * (0.273 - r))
   }
-  idx.push(20, 22, 21, 20, 23, 22)
+  for (let j = 0; j < 4; j++)
+    for (const [x, r] of contour) {
+      const k = p.length / 3
+      vertex(j, x, r)
+      vertex(j + 1, x, r)
+      if (r > 0) idx.push(k, k + 1, k - 1, k, k - 1, k - 2)
+    }
+  const k = p.length / 3
+  for (let j = 0; j < 4; j++) vertex(j, 0.018, 0.07)
+  idx.push(k, k + 2, k + 1, k, k + 3, k + 2)
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(p, 3))
   geo.setIndex(idx)
@@ -163,9 +194,15 @@ function raisedPanel() {
   return geo
 }
 export function houses() {
-  const brick = masonry('brick'),
-    vinyl = masonry('lap'),
-    roof = masonry('asphalt')
+  // Dedicated placement streams keep the surveyed layout and baked light
+  // transport fixed when texture resolution or surface distributions change.
+  const random = rng(4094929034),
+    patina = rng(1684380671)
+  const textureNoise = rng(82),
+    wear = rng(917)
+  const brick = masonry('brick', textureNoise, wear),
+    vinyl = masonry('lap', textureNoise, wear),
+    roof = masonry('asphalt', textureNoise, wear)
   const trim = mat(0xcfc4ae),
     recess = mat(0x7c7260),
     dark = mat(0x211c1b),
@@ -183,7 +220,7 @@ export function houses() {
   charcoal.color.set(0x676979)
   const overhang = vinyl.clone()
   overhang.color.set(0xc2b495)
-  const paint = enamel(),
+  const paint = enamel(wear),
     almond = paint.clone(),
     terracotta = mat(0x772722, 0.62),
     ivoryBrick = brick.clone(),
@@ -229,12 +266,22 @@ export function houses() {
         for (let i = 0; i < p.count; i++)
           uv.setXY(
             i,
-            (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) + u : p.getX(i) + x) / 2.1,
-            (p.getY(i) + y) / 2.1,
+            (Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) + u : p.getX(i) * s + x) / 2.1,
+            (Math.abs(n.getY(i)) > 0.5 ? p.getZ(i) + u : p.getY(i) + y) / 2.1,
           )
         return mesh(geo, m, ...P(x, y, u), g)
       }
       function face(m, verts, u, v) {
+        // Unpainted glass, trim and gutter faces still need valid charts.
+        if (!m.map) {
+          const origin = new T.Vector3(...verts[0])
+          const axis = new T.Vector3(...verts[1]).sub(origin).normalize()
+          const across = new T.Vector3(...verts[2]).sub(origin)
+          across.addScaledVector(axis, -across.dot(axis)).normalize()
+          const delta = new T.Vector3()
+          u = (p) => delta.fromArray(p).sub(origin).dot(axis)
+          v = (p) => delta.fromArray(p).sub(origin).dot(across)
+        }
         const geo = new T.BufferGeometry()
         geo.setAttribute(
           'position',
@@ -246,7 +293,7 @@ export function houses() {
         geo.setAttribute(
           'uv',
           new T.Float32BufferAttribute(
-            verts.flatMap((a) => [u(a), v(a)]),
+            verts.flatMap((a, i) => [u(a, i), v(a, i)]),
             2,
           ),
         )
@@ -282,9 +329,17 @@ export function houses() {
             o.rotation.x = angle
             if (material === roof) {
               const geo = (o.geometry = o.geometry.clone()),
-                attr = geo.attributes.uv
-              for (let i = 0; i < attr.count; i++)
-                attr.setXY(i, (attr.getX(i) * w) / 2.4, (attr.getY(i) * len) / 2.4)
+                { position, normal, uv } = geo.attributes
+              for (let i = 0; i < position.count; i++) {
+                const along = position.getX(i) * w * s + x
+                const up = (0.5 - a * position.getZ(i)) * (len + 0.29)
+                const edge = position.getY(i) * th
+                uv.setXY(
+                  i,
+                  (Math.abs(normal.getX(i)) > 0.5 ? edge : along) / 2.4,
+                  (Math.abs(normal.getZ(i)) > 0.5 ? edge : up) / 2.4,
+                )
+              }
             }
           }
           B((from + to) / 2, spring - 0.126, u + a * (run + 0.18), to - from + 0.72, 0.15, 0.1, trim)
@@ -424,8 +479,15 @@ export function houses() {
       B(-0.07, 1.17, 0, 0.15, 2.34, 5.54, recess)
       const sheet = B(-0.154, 1.15, 0, 0.026, 2.28, 5.27, door)
       sheet.geometry = sheet.geometry.clone()
-      const uv = sheet.geometry.attributes.uv
-      for (let i = 0; i < uv.count; i++) uv.setX(i, sheet.geometry.attributes.position.getZ(i) + 0.5)
+      // Keep the embossed grain continuous through the frame and pressed inserts.
+      const { position: sp, normal: sn, uv: su } = sheet.geometry.attributes
+      const span = nearest ? 0.793 : 1
+      for (let i = 0; i < sp.count; i++) {
+        const x = sp.getX(i) * 0.026
+        const u = Math.abs(sn.getZ(i)) > 0.5 ? x / 5.27 : sp.getZ(i) * span
+        const v = Math.abs(sn.getY(i)) > 0.5 ? x / 2.28 : sp.getY(i)
+        su.setXY(i, 0.5 + u, 0.5 + v)
+      }
       B(-0.178, 0.024, 0, 0.051, 0.049, 5.31, dark)
       for (let a of [-1, 1]) {
         B(-0.172, 1.2, 2.7 * a, 0.11, 2.4, 0.12, trim)
@@ -453,7 +515,7 @@ export function houses() {
               p = shape.attributes.position
             const uv = []
             for (let k = 0; k < p.count; k++)
-              uv.push(0.5 + (u - s * p.getZ(k)) / 5.27, (y + p.getY(k)) / 2.28)
+              uv.push(0.5 + ((u - s * p.getZ(k)) * span) / 5.27, (y - 0.01 + p.getY(k)) / 2.28)
             shape.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
             mesh(shape, door, ...P(-0.17, y, u), g).rotation.y = s === 1 ? Math.PI : 0
           }
@@ -514,7 +576,21 @@ export function houses() {
       if (nearest) {
         const assembly = new T.Group()
         assembly.add(...g.children.slice(garageStart))
-        assembly.scale.z = 0.793
+        // Compensate for the narrow opening in the corner brick piers.
+        for (const obj of assembly.children)
+          if (obj.material === brick) {
+            const attr = obj.geometry.attributes.uv
+            for (let i = 0; i < attr.count; i++) {
+              const normal = obj.geometry.attributes.normal
+              const horizontal = Math.abs(normal.getY(i)) > 0.5
+              if (Math.abs(normal.getX(i)) > 0.5) attr.setX(i, attr.getX(i) * span - 0.464 / 2.1)
+              attr.setY(
+                i,
+                horizontal ? attr.getY(i) * span - 0.464 / 2.1 : attr.getY(i) * 0.95 + 0.1215 / 2.1,
+              )
+            }
+          }
+        assembly.scale.z = span
         assembly.position.z = (z - 2.24) * 0.207
         assembly.scale.y = 0.95
         assembly.position.y = 0.127
@@ -581,8 +657,10 @@ export function houses() {
               face(
                 k === Math.floor(n / 2) ? trim : brick,
                 [arch(0.102, t0, 0.075), arch(0.102, t1, 0.075), arch(0.102, t1, r), arch(0.102, t0, r)],
-                (p) => p[1] * 0.35,
-                (p) => p[2] * 0.27,
+                // Orient the long edge of each soldier radially. The short
+                // edge spans a single brick course, including its mortar.
+                (_, i) => ((k % 9) - 0.5 * (k % 2) + (i < 2 ? 0.155 : 0.875)) / 9,
+                (_, i) => 1 - ((k % 28) + (i === 0 || i === 3 ? 0.0 : 1.0)) / 28,
               )
             }
           // Closed mini blinds in the arched bay. The tilted leading edges
@@ -675,7 +753,7 @@ export function houses() {
           B(x - 0.5 * W - 0.039, H - 0.246, u, 0.013, 0.023, 0.192, recess)
           block(s * (x + front), z + u, W + 0.09, W + 0.08)
         } else {
-          const tone = patina() > 0.5 ? navy : dark
+          const tone = patina() > 0.5 ? shade : dark
           B(x, 0.47, u, 0.122, 0.94, 0.132, trim)
           B(x - 0.046, 0.852, u, 0.59, 0.092, 0.137, trim)
           B(x - 0.08, 0.957, u, 0.524, 0.163, 0.223, tone)
@@ -793,7 +871,15 @@ export function houses() {
     rod(local(0, peak, ridgeStart), local(0, peak, ridgeEnd), 0.062, ridge, 0.062, 7, g)
     if (garage) {
       bo(0, 1.18, 0.061, 3.21, 2.36, 0.124, recess)
-      bo(0, 1.13, 0.129, 3.03, 2.23, 0.02, paint)
+      const sheet = bo(0, 1.13, 0.129, 3.03, 2.23, 0.02, paint)
+      sheet.geometry = sheet.geometry.clone()
+      const { position, normal, uv } = sheet.geometry.attributes
+      for (let i = 0; i < position.count; i++) {
+        const edge = position.getZ(i) * 0.02
+        const u = Math.abs(normal.getX(i)) > 0.5 ? edge : position.getX(i) * 3.03
+        const v = Math.abs(normal.getY(i)) > 0.5 ? edge : position.getY(i) * 2.23
+        uv.setXY(i, 0.5 + u / 5.27, 0.5 + v / 2.28)
+      }
       bo(0, 2.341, 0.089, 3.37, 0.136, 0.199, trim)
       for (const s of [-1, 1]) {
         bo(s * 1.591, 1.129, 0.131, 0.127, 2.258, 0.086, white)
@@ -807,7 +893,10 @@ export function houses() {
             pos = shape.attributes.position,
             uv = []
           for (let k = 0; k < pos.count; k++)
-            uv.push(0.5 + (0.6 * i - pos.getZ(k)) / 3.03, (0.28 + j * 0.557 + pos.getY(k)) / 2.23)
+            uv.push(
+              0.5 + (0.6 * i - pos.getZ(k)) / 5.27,
+              0.5 + (0.28 + j * 0.557 + pos.getY(k) - 1.13) / 2.28,
+            )
           shape.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
           mesh(shape, paint, ...local(0.6 * i, 0.28 + j * 0.557, 0.141), g).rotation.y = -Math.PI / 2
         }
@@ -849,6 +938,9 @@ export function houses() {
   returnFront(-10.8, -47, true)
   returnFront(-9.89, -101.6, false)
   batch(g)
+  g.traverse((obj) => {
+    if (obj.isMesh && obj.material.normalMap) obj.geometry.computeTangents()
+  })
   // Contact occlusion at sill plates, along foundations, and beneath eaves.
   for (const obj of g.children) {
     const m = obj.material

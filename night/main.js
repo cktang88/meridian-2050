@@ -1,3 +1,5 @@
+import { lensFov, setLens, expose, fringe } from './lens.js'
+import { accumulate } from './resolve.js'
 import { stage, reveal, showFailure, checkFirstRender } from './arrival.js'
 import { packBulbs } from './lightBank.js'
 import { transport, loadTransport } from './transport.js'
@@ -47,10 +49,16 @@ const params = new URLSearchParams(location.search),
 const webkit =
   /AppleWebKit/.test(navigator.userAgent) &&
   (/iPhone|iPad|iPod|Version\/.*Safari/.test(navigator.userAgent) || /Apple/.test(navigator.vendor))
-const forceWebGL = params.has('gl') || (webkit && !params.has('gpu'))
+let forceWebGL = params.has('gl') || (webkit && !params.has('gpu'))
 window.addEventListener('error', showFailure)
 window.addEventListener('unhandledrejection', showFailure)
 await stage(7, 'Preparing the renderer')
+// Software WebGPU adapters can render offscreen while lacking a canvas
+// swap chain. WebGL 2 handles presentation on those systems.
+if (!still && !forceWebGL && navigator.gpu && !params.has('gpu')) {
+  const adapter = await navigator.gpu.requestAdapter().catch(() => null)
+  forceWebGL = !adapter || !!adapter.info?.isFallbackAdapter
+}
 const renderer = new T.WebGPURenderer({ forceWebGL, antialias: false })
 await renderer.init()
 await stage(15, 'Loading materials and lighting')
@@ -91,6 +99,11 @@ function frame(i = 1) {
     camera.position.set(-2, 1.7, -3)
     camera.rotation.set(-0.02, 1.04, 0, 'YXZ')
   }
+  if (i === 7 || i === 8) {
+    camera.position.set(...(i === 7 ? [1.3, 1.78, -3] : [1.73, 1.78, -4.82]))
+    camera.lookAt(...(i === 7 ? [3.95, 1.1, -11.4] : [2.67, 1.31, -10.58]))
+    camera.fov = lensFov(i === 7 ? 50 : 80)
+  }
   camera.updateProjectionMatrix()
 }
 frame(Number(params.get('view')))
@@ -107,7 +120,7 @@ reflectionsAtCars(scene.children.slice(startOfFleet), probes)
 await stage(66, 'Preparing pavement and grass')
 ground(grade)
 await stage(79, 'Setting up reflections')
-const syncBulbs = renderer.backend.isWebGPUBackend ? null : packBulbs(renderer, scene)
+const syncBulbs = packBulbs(renderer, scene)
 console.log('built')
 const pipeline = new T.RenderPipeline(renderer),
   passNode = pass(scene, camera)
@@ -147,11 +160,18 @@ const color = beauty.rgb
   .add(diffraction(beauty))
   .add(reflections.rgb.mul(0.44))
 const vignette = uv().sub(0.5).length().pow(2).mul(0.33).oneMinus()
-const film = renderOutput(vec4(color.mul(vignette), 1), T.ACESFilmicToneMapping, T.SRGBColorSpace)
+const glass = expose(
+  camera,
+  color.clamp(0, 256),
+  passNode.getTextureNode('depth'),
+  glow,
+  Number(params.get('focus')),
+)
+const film = renderOutput(vec4(glass.mul(vignette), 1), T.ACESFilmicToneMapping, T.SRGBColorSpace)
 pipeline.outputColorTransform = false
 // Preserve the small contrast changes in the asphalt and brushed concrete
 // without sharpening silhouettes or increasing the brightness of lamp halos.
-const image = convertToTexture(film)
+const image = convertToTexture(vec4(fringe(convertToTexture(film)), 1))
 const cleaned = fxaa(image).rgb
 const stepUV = vec2(1).div(screenSize)
 const neighbours = image
@@ -174,6 +194,7 @@ const lens = uniform(0)
 const balanced = gradation.mul(mix(vec3(1.01, 1.023, 1.04), vec3(0.999, 0.967, 0.94), lens))
 const dither = hash(screenCoordinate.x.add(screenCoordinate.y.mul(4096))).sub(0.5)
 pipeline.outputNode = vec4(balanced.add(dither.mul(0.014)), 1)
+const draw = still ? () => pipeline.render() : accumulate(renderer, pipeline, camera)
 const target =
   still && renderer.backend.isWebGPUBackend
     ? new T.RenderTarget(innerWidth, innerHeight, { depthBuffer: false })
@@ -197,18 +218,27 @@ if (target) {
   }
 }
 function render(dt = 0) {
+  setLens(camera, Number(params.get('fstop')))
   relight(camera, dt)
-  syncBulbs?.()
+  syncBulbs()
   trackSources(camera)
   lens.value = T.MathUtils.smoothstep(50 - camera.fov, 0, 26)
-  pipeline.render()
+  draw()
 }
-if (still)
+if (still) {
+  window.detail = (eye, target, fov) => {
+    camera.position.set(...eye)
+    camera.lookAt(...target)
+    camera.fov = fov
+    camera.updateProjectionMatrix()
+    render()
+  }
   window.shot = (i, t = 0) => {
     frame(i)
     seconds.value = t
     render()
   }
+}
 await stage(88, 'Compiling shaders')
 await checkFirstRender(renderer, render)
 await stage(96, 'Rendering the first frame')

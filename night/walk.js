@@ -103,7 +103,7 @@ export function walk(camera, canvas, frame) {
     if (e.metaKey || e.ctrlKey || e.altKey) return
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
     if (e.repeat) return
-    if (/^[1-6]$/.test(e.key)) {
+    if (/^[1-8]$/.test(e.key)) {
       frame(+e.key)
       zoom = camera.fov
       velocity.set(0, 0)

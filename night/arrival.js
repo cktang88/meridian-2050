@@ -23,7 +23,7 @@ export async function checkFirstRender(renderer, render) {
     const device = renderer.backend.device
     device.pushErrorScope('validation')
     render()
-    const error = await device.popErrorScope()
+    const error = await device.popErrorScope().catch((err) => err)
     if (error) {
       showFailure('gl')
       throw new Error(error.message)

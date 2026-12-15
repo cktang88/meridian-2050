@@ -38,7 +38,7 @@ scene.traverse((o) => {
   if (m.userData.scale === 6.8) c.setRGB(0.107, 0.102, 0.096)
   if (m.userData.scale === 4) c.setRGB(0.134, 0.093, 0.04)
   if (m.userData.scale === 3) c.setRGB(0.197, 0.18, 0.139)
-  if (m.bumpMap && m.isNodeMaterial && !m.userData.scale) c.setRGB(0.107, 0.065, 0.033)
+  if (m.type === 'NightTimberMaterial') c.setRGB(0.107, 0.065, 0.033)
   const emit = m.isMeshBasicMaterial
     ? c.clone()
     : m.emissive?.clone().multiplyScalar(m.emissiveIntensity) || new T.Color(0)

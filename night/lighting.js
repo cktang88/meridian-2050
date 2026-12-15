@@ -1,7 +1,8 @@
+import { poleRelief } from './relief.js'
 import { TimberMaterial } from './scattering.js'
 import { poles as run } from './calibration.js'
 import { timber, cloudCover } from './survey.js'
-import { uv } from 'three/tsl'
+import { normalMap, uv } from 'three/tsl'
 import * as T from 'three/webgpu'
 import {
   cameraPosition,
@@ -122,17 +123,29 @@ function wood() {
     g.strokeStyle = rand() < 0.5 ? '#1b0a0580' : '#c29d7555'
     g.lineWidth = rand() * 2
     g.beginPath()
-    g.moveTo(x, y)
-    g.lineTo(x + rand() * 3 - 1.5, y + rand() * 120)
+    const x1 = x + rand() * 3 - 1.5,
+      y1 = y + rand() * 120
+    // Carry individual checks across both edges of the cylinder tile.
+    const wrap = x < 3 ? 512 : x > 509 ? -512 : 0
+    for (const dx of wrap ? [0, wrap] : [0]) {
+      g.moveTo(x + dx, y)
+      g.lineTo(x1 + dx, y1)
+      if (y1 > 1022) {
+        g.moveTo(x + dx, y - 1024)
+        g.lineTo(x1 + dx, y1 - 1024)
+      }
+    }
     g.stroke()
   }
   const map = new T.CanvasTexture(c)
   map.colorSpace = T.SRGBColorSpace
-  map.wrapT = T.RepeatWrapping
-  map.repeat.y = 3
-  let bumpMap = map.clone()
-  bumpMap.colorSpace = T.NoColorSpace
-  const m = new TimberMaterial({ roughness: 0.82, bumpMap, bumpScale: 0.027 })
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.anisotropy = 8
+  const m = new TimberMaterial({ roughness: 0.82 })
+  const fibres = texture(poleRelief(), uv().mul(vec2(1, 3)))
+  m.normalNode = normalMap(fibres.rgb)
+  m.name = 'Utility pole'
+
   const angle = uv().x.mul(6.283185)
   const drift = angle
     .mul(4)
@@ -140,21 +153,23 @@ function wood() {
     .sin()
     .mul(0.024)
     .add(
-      texture(timber, uv().mul(vec2(5, 0.36)))
+      texture(timber, uv().mul(vec2(6, 0.36)))
         .r.sub(0.5)
         .mul(0.079),
     )
   m.fibre = vec3(angle.cos().mul(drift), 1, angle.sin().negate().mul(drift))
-  const grooves = texture(timber, uv().mul(vec2(22, 2.4))).r
-  const cells = texture(timber, uv().mul(vec2(11, 1.67))).r
-  const band = texture(map, uv().mul(vec2(2.8, 0.57))).r
-  m.colorNode = texture(map, uv().mul(vec2(0.87, 2.5)))
+  const warp = vec2(drift.mul(0.065), angle.mul(3).sin().mul(0.052))
+  const grooves = texture(timber, uv().add(warp).mul(vec2(22, 2.4))).r
+  const cells = texture(timber, uv().sub(warp).mul(vec2(12, 1.67))).r
+  const band = texture(map, uv().mul(vec2(3, 1.71))).r
+  m.colorNode = texture(map, uv().mul(vec2(1, 7.5)))
     .rgb.mul(band.mul(2.38).add(0.58))
-    .mul(grooves.sub(0.5).mul(4.32).add(0.96).max(0.14))
-    .mul(cells.mul(1.37).add(0.31))
+    .mul(grooves.sub(0.5).mul(2.16).add(0.98).max(0.14))
+    .mul(cells.mul(0.86).add(0.57))
     .mul(vec3(0.62, 0.73, 0.99))
     .mul(smoothstep(0, 0.099, uv().y).mul(0.46).add(0.54))
-  m.roughnessNode = cells.mul(0.35).add(0.54)
+  m.colorNode = m.colorNode.mul(fibres.a)
+  m.roughnessNode = cells.mul(0.35).add(0.54).add(fibres.a.oneMinus().mul(0.18)).min(0.99)
   return m
 }
 // Irregular growth and longitudinal checking at roughly centimetre spacing
@@ -201,6 +216,18 @@ function taperedPole(x, z, lean, height, material, group, seed) {
     pos.setX(i, pos.getX(i) + (pos.getY(i) > 0 ? lean : 0))
   }
   geo.computeVertexNormals()
+  // Weld just the lighting basis across the unwrapped cylinder seam.
+  const n = geo.attributes.normal,
+    average = new T.Vector3(),
+    last = new T.Vector3()
+  for (let j = 0; j <= rows; j++) {
+    const a = j * (columns + 1),
+      b = a + columns
+    average.fromBufferAttribute(n, a).add(last.fromBufferAttribute(n, b)).normalize()
+    n.setXYZ(a, ...average)
+    n.setXYZ(b, ...average)
+  }
+  geo.computeTangents()
   geo.setAttribute('color', new T.BufferAttribute(stains, 3))
   mesh(geo, material, x, height / 2, z, group)
 }

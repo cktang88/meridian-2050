@@ -26,8 +26,18 @@ try {
     if (m.type() === 'error') errors.push(m.text())
     console.log(m.type(), m.text().slice(0, 1200))
   })
+  // Use the same metre-scale poses before and after a material change.
+  const details = process.env.DETAIL
+    ? [
+        [[11.67, 1.57, -12.4], [13.3, 1.28, -13.42], 39],
+        [[4.56, 1.54, -10.95], [5.27, 1.355, -11.45], 36],
+        [[6.75, 1.15, -11.1], [6.41, 0.11, -12.55], 44],
+        [[1.28, 0.76, -9.77], [2.47, 0.48, -10.31], 36],
+        [[1.68, 1.3, -3], [1.8, 0, -5.25], 48],
+      ]
+    : null
   const route = process.env.WALK ? (await import('./route.js')).route : null
-  const views = route ? route.map((_, i) => i + 1) : process.argv.slice(2).map(Number)
+  const views = route || details ? (route || details).map((_, i) => i + 1) : process.argv.slice(2).map(Number)
   if (!views.length) views.push(1)
   const url = process.env.FILE
     ? pathToFileURL('dist/Night-Walk.html')
@@ -59,11 +69,13 @@ try {
         name,
         at.map((x) => x.toFixed(2)),
       )
+    } else if (details) {
+      await page.evaluate((args) => window.detail(...args), details[index])
     } else if (index > 0) await page.evaluate((i) => window.shot(i), i)
     await page.evaluate(() => window.resolveFrame?.())
     await page.waitForTimeout(300)
     const data = await page.screenshot({
-      path: 'frames/' + (process.env.PREFIX || '') + i + '.png',
+      path: 'frames/' + (process.env.PREFIX || (details ? 'detail' : '')) + i + '.png',
       timeout: 600000,
     })
     if (errors.length) throw new AggregateError(errors, 'Rendering failed')

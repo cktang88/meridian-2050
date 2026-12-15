@@ -1,3 +1,4 @@
+import { paintNormals } from './carFinish.js'
 import { shapeSedan } from './coachwork.js'
 import { radialTire, polycarbonate, reflectorBank } from './vehicleDetails.js'
 // Meter-scale body shells, drawn in longitudinal sections. Forward is -Z.
@@ -5,6 +6,7 @@ import * as T from 'three/webgpu'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mesh, mat, scene, batch, block, rod, rng } from './world.js'
 import {
+  attribute,
   positionWorld,
   normalViewGeometry,
   positionViewDirection,
@@ -77,6 +79,7 @@ function enamel(paint, suv) {
   // Stamped panels are sheets. The normal back-face shadow pass for
   // closed solids would let light through the hood and trunk lip.
   shell.shadowSide = T.DoubleSide
+  paintNormals(shell)
   const p = positionLocal
   const coord = vec2(p.x.add(p.z.mul(0.689)), p.y.add(p.x.mul(0.21)).sub(p.z.mul(0.397)))
   const grains = texture(finish, coord.mul(0.65))
@@ -207,7 +210,9 @@ function heatedGlass(suv) {
   mask.magFilter = T.LinearFilter
   mask.needsUpdate = true
   const detail = texture(mask, uv())
-  const grid = detail.g.mul(smoothstep(suv ? 2.01 : 1.09, suv ? 2.1 : 1.13, positionLocal.z))
+  // The rear heating grid belongs to one UV chart. A Z test would leak
+  // conductive traces onto the side windows and clip the top of the grid.
+  const grid = detail.g.mul(attribute('rearPane', 'float'))
   const edge = detail.r
   // Snell's law. Divide physical thickness by the cosine INSIDE the slab
   // before Three integrates Beer-Lambert attenuation and samples the exit ray.
@@ -306,13 +311,16 @@ function build(suv, paint, number, detail) {
     arch = tire + (suv ? 0.048 : 0.041)
   const ends = suv ? [-1.303, 2.192, -0.524, 1.947] : [-1.131, 1.648, -0.414, 1.055]
   const [aft, tail, fro, end] = ends
-  const round = (x, y, z, w, h, d, m, a = 0.018) => mesh(new RoundedBoxGeometry(w, h, d, 1, a), m, x, y, z, g)
+  // Leave a small planar land between opposite fillets. A radius of half
+  // the thickness collapses the center triangles and their UV charts.
+  const round = (x, y, z, w, h, d, m, a = 0.018) =>
+    mesh(new RoundedBoxGeometry(w, h, d, 1, min(a, 0.493 * min(w, h, d))), m, x, y, z, g)
   const line = (p, q, size, m) => rod(p, q, size, m, size, detail ? 7 : 5, g)
   const path = (f, size, m, n = 14) => {
     const pts = Array.from({ length: n + 1 }, (_, i) => new T.Vector3(...f(i / n)))
     mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), n, size, detail ? 5 : 3, false), m, 0, 0, 0, g)
   }
-  function sheet(func, n, d, m, reverse = false) {
+  function sheet(func, n, d, m, reverse = false, rearPane = false) {
     const p = [],
       uv = [],
       ids = []
@@ -326,6 +334,11 @@ function build(suv, paint, number, detail) {
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(p, 3))
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    if (detail && m === glass)
+      geo.setAttribute(
+        'rearPane',
+        new T.BufferAttribute(new Float32Array(p.length / 3).fill(Number(rearPane)), 1),
+      )
     geo.setIndex(reverse ? ids.reverse() : ids)
     geo.computeVertexNormals()
     mesh(geo, m, 0, 0, 0, g)
@@ -818,7 +831,7 @@ function build(suv, paint, number, detail) {
         sideZ(a, t) + a * 0.081 * (1 - f * f),
       ]
     }
-    sheet(pane, 20, 10, glass, a < 0)
+    sheet(pane, 20, 10, glass, a < 0, a > 0)
     // Seal the windshield base to the compound curvature of the hood and deck.
     sheet(
       (u, t) => {
@@ -1322,6 +1335,7 @@ function build(suv, paint, number, detail) {
   glass.depthWrite = false
   g.traverse((o) => {
     if (o.material === glass || o.material === cover) o.castShadow = false
+    if (o.material === cover) o.geometry.computeTangents()
   })
   return g
 }

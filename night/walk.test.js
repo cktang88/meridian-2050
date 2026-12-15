@@ -59,8 +59,8 @@ test('Two touch contacts move and look independently, then release', () => {
 
 test('All camera shortcuts and zoom limits', () => {
   const { camera, canvas, tick, key, preset } = harness()
-  for (let i = 1; i <= 6; i++) key('Digit' + i, true, String(i))
-  assert.deepEqual(preset, [1, 2, 3, 4, 5, 6])
+  for (let i = 1; i <= 8; i++) key('Digit' + i, true, String(i))
+  assert.deepEqual(preset, [1, 2, 3, 4, 5, 6, 7, 8])
   canvas.onwheel({ deltaY: -5000 })
   tick(120)
   assert.ok(camera.fov >= 17 && camera.fov < 17.01)
@@ -186,4 +186,26 @@ test('Sprinting diagonally is normalized and independent of pitch or render rate
   const straight = sprint(60, 0, false)
   assert.ok(straight > 3.6 && straight < 3.9)
   assert.ok(Math.abs(sprint(15, 1.4, true) - straight) < 0.001)
+})
+
+test('50 and 80 mm presets use the vertical field of a 24 mm sensor', async () => {
+  const { lensFov } = await import('./lens.js')
+  for (const mm of [50, 80]) {
+    assert.ok(Math.abs(lensFov(mm) - (mm === 50 ? 26.9915 : 17.0615)) < 0.001)
+  }
+})
+
+test('Metric normal encoding wraps the seam and follows increasing UV direction', async () => {
+  const { slopes } = await import('./relief.js')
+  const samples = Float32Array.from({ length: 64 }, (_, i) => Math.sin(((i % 8) * Math.PI) / 4) * 0.04)
+  const normal = slopes(samples, 8, 8, 1, 2)
+  const pixel = normal.image.data
+  assert.ok(pixel[0] < 110 && pixel[16] > 145)
+  for (let i = 0; i < pixel.length; i += 4) {
+    const unit = [0, 1, 2].map((c) => pixel[i + c] / 127.5 - 1)
+    assert.ok(Math.abs(Math.hypot(...unit) - 1) < 0.009)
+    assert.ok(Math.abs(unit[1]) < 0.005 && unit[2] > 0.95)
+  }
+  assert.equal(normal.generateMipmaps, true)
+  assert.equal(normal.colorSpace, '')
 })

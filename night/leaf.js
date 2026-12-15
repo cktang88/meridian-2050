@@ -2,6 +2,7 @@
 // Real-Time Rendering of Plant Leaves (SIGGRAPH 2005), section 3, eqs. 1–5.
 // https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/leaf.pdf
 // https://www.pbr-book.org/4ed/Volume_Scattering/Transmittance
+import { leafRelief } from './plantRelief.js'
 import { DoubleSide, MeshStandardNodeMaterial, PhysicalLightingModel } from 'three/webgpu'
 import {
   attribute,
@@ -11,6 +12,13 @@ import {
   mix,
   normalView,
   smoothstep,
+  normalLocal,
+  tangentLocal,
+  tangentGeometry,
+  transformNormalToView,
+  faceDirection,
+  texture,
+  uv,
   vec3,
   vec4,
 } from 'three/tsl'
@@ -38,6 +46,11 @@ const arch = y.mul(20.5).sub(x.abs().mul(2.14)).sub(x.mul(x).mul(0.41))
 const lateral = ridge(arch.sin(), y.mul(-0.044).add(0.113))
 const veins = midrib.mul(0.52).add(lateral.mul(0.12))
 const thickness = veins.add(1.04).sub(x.abs().mul(0.074)).sub(y.mul(0.059))
+
+// Use the texture only for the surface derivative. Thickness and color
+// stay analytic, including where the canopy geometry has no leaf blade.
+const footprint = fwidth(blade.xy)
+const resolved = smoothstep(0.06, 0.34, footprint.x.max(footprint.y)).oneMinus()
 
 class LeafLight extends PhysicalLightingModel {
   constructor() {
@@ -77,7 +90,17 @@ export class LeafMaterial extends MeshStandardNodeMaterial {
     // A waxy laurel cuticle has a narrower highlight than a retained
     // winter leaf. Thick veins interrupt the glossy surface.
     const cuticle = mature.mul(0.16).add(0.61).add(veins.mul(0.19))
-    this.roughnessNode = mix(0.93, cuticle, exposure)
+    this.roughnessNode = mix(0.93, cuticle, exposure.mul(resolved.mul(0.34).add(0.66)))
+    if (!forest) {
+      // Tangent axes come from the actual folded blade. Avoid solving a
+      // derivative frame across discarded cutout pixels on subpixel shoots.
+      const n = normalLocal
+      const b = n.cross(tangentLocal).mul(tangentGeometry.w)
+      const tissue = texture(leafRelief(), uv())
+      const tilt = tissue.rg.mul(2).sub(1).mul(resolved).mul(exposure)
+      const bumped = n.add(tangentLocal.mul(tilt.x)).add(b.mul(tilt.y))
+      this.normalNode = transformNormalToView(bumped).mul(faceDirection)
+    }
   }
   setupLightingModel() {
     return new LeafLight()
