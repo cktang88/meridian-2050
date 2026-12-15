@@ -10,6 +10,8 @@ Drag to rotate, scroll or pinch to zoom, and right-drag or drag with two fingers
 
 ## Photo comparison
 
+[Prompts](keyboard/process/prompts.md) · [Build and review skills](.agents/skills/) · [Four review passes and validation tools](keyboard/process/)
+
 | [Original](keyboard.jpg) | [WebGL at 436 × 707](https://cktang88.github.io/meridian-2050/keyboard/?view=detail&clean) |
 | --- | --- |
 | ![The supplied photograph](keyboard.jpg) | ![Rendered detail of the right edge](keyboard/detail.png) |
