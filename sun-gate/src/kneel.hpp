@@ -15,6 +15,7 @@ void buckle(float at) {
     V face = ref + p.upper({.02, .73, 0});
     V contact = ref + V(.47f - .06f * fold, .094, .372f);
     V target = glm::mix(face - .133f * Y, contact + .296f * Y, .33f + .45f * fold);
+    target.y += .287f * (1.f - g(u, .19, .9));
     camera(target + V(1.64 - 1.81 * turn, .092 + .11 * sink, 2.56 + .46 * turn), target, 49 - 7 * turn, 9, 4,
            12, {.73, .19, .175});
     roll(.086 - .144 * sink);
@@ -44,12 +45,26 @@ void buckle(float at) {
             if (s < 0)
                 knee = glm::mix(knee, V(-.208, .13, -.163), sink);
             brit::leg(2, hip, foot, pitch, s, true, knee);
-            V hand = glm::mix(V(.046, 1.55, .33 * s), V(.31, .91, .43 * s), catchFoot);
+            V hand = glm::mix(V(.056, 1.626, .37 * s), V(.31, .91, .43 * s), catchFoot);
             if (s > 0)
                 hand = glm::mix(hand, contact - ref, g(u, .61, 1.6));
             else
                 hand = glm::mix(hand, V(.18, .68, -.22), fold);
-            brit::sleeve(2, p.upper({.013, .467, .207 * s}), hand, s, true, V(0));
+            V axis(0);
+            if (s > 0) {
+                // Match the outgoing wide, then let the prop move out of frame
+                // under its own momentum before the officer catches his weight.
+                float elapsed = max(u - .085f, 0.f);
+                float a = 3.014f + 1.95f * min(.863f, elapsed);
+                V tangent = normalize(V(cos(a), sin(a), .04));
+                V centre = V(.056, 1.626, .37) + V(-2.02f, .51f, .45f) * elapsed;
+                centre.y -= 4.905f * elapsed * elapsed;
+                if (elapsed < .79f)
+                    brit::officerProp(2, centre, tangent);
+                if (elapsed <= .002f)
+                    axis = tangent;
+            }
+            brit::sleeve(2, p.upper({.013, .467, .207 * s}), hand, s, true, axis);
         }
     }
     for (int j = 0; j < 2; j++)
@@ -63,7 +78,7 @@ void buckle(float at) {
         }
     {
         Scope guard(ref + V(1.317f - .22f * catchFoot, 0, -.22), .17f);
-        aster::guardian(1, 1013, 2, 0, .44f * sin(PI * catchFoot));
+        aster::guardian(2, 1, 4, -.90f * (1.f - g(u, 0, .37)), .55f * sin(PI * catchFoot));
     }
     battle::puff(contact, (u - 1.55f) * 1.72f, .49f, 8);
     battle::dust(.31f);

@@ -118,8 +118,11 @@ void cut(float u) {
     greek.lid = .64f * (cue(u, 14.27, 14.376) - cue(u, 14.41, 14.53));
     greek.tension = .296f + .37f * cue(u, 5, 9) - .51f * after;
     roman.tension = .63f - .34f * cue(u, 5.37, 6.74);
-    greek.target = V(.184 - .016 * contest, 1.212 + .044 * sin(contest * PI) + .128 * withdraw, .132);
-    roman.target = crown.point(-1) + V(-.018, .023 + .089 * sin(PI * roman.reach), .012);
+    // Raise the wrists as the palms travel over the marble lip. The pose blends
+    // this target back to the resting hand, so peak lift leads the release.
+    float lift = .27f * sin(PI * withdraw);
+    greek.target = V(.184 - .016 * contest, 1.212 + .235 * sin(contest * PI) + .128 * withdraw + lift, .132);
+    roman.target = crown.point(-1) + V(-.018, .023 + .225 * sin(PI * roman.reach), .012);
     roman.grip = cue(u, 13.67, 14.34);
     greek.grip = .27f * cue(u, 13.32, 14.21);
     // Both look along the same eyeline until the object breaks it.

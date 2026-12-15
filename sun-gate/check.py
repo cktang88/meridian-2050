@@ -146,6 +146,7 @@ def check_master():
     # Confirm that the cream lettering remains visible through the final frame.
     assert (pixels[-1, 51:62] > 160).mean() > 0.04, "Missing last title hold"
     print(f"Checked {len(pixels)} frames and {len(shots)} shots, {clip.stat().st_size:,} bytes")
+    return pixels
 
 
 if __name__ == "__main__":

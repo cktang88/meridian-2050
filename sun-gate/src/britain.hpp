@@ -730,6 +730,20 @@ struct Pose {
         return base + turn(V(cos(yaw) * p.x + sin(yaw) * p.z, p.y, -sin(yaw) * p.x + cos(yaw) * p.z), angle);
     }
 };
+inline void officerProp(int lod, V right, V direction) {
+    V broad = unitVec(glm::cross(side, direction));
+    V h = right + direction * .087f;
+    V end = right + direction * .903f;
+    V middle = right + direction * .622f;
+    quad(h + broad * .021f, middle + broad * .016f, middle, h, STEEL);
+    quad(h - broad * .021f, middle - broad * .016f, middle, h, WHITE);
+    tri(middle + broad * .016f, middle - broad * .016f, end + broad * .023f, WHITE);
+    rod(right - direction * .084f, h, .019, INK, 5);
+    ball(h, {.047, .055, .056}, GOLD, lod >= 2 ? 8 : 5);
+    rod(h - broad * .117f, h + broad * .044f, .013, GOLD, 5);
+    if (lod)
+        rod(h - broad * .117f, right - direction * .109f, .011, GOLD, 5);
+}
 void man(int lod, int seed, int action, float phase, float amount) {
     float w = unit(amount), q = sin(phase);
     bool run = action == 2, duel = action == 3 || action == 6, bearer = action == 4;
@@ -810,18 +824,7 @@ void man(int lod, int seed, int action, float phase, float amount) {
             direction = unitVec(between(direction, V(-.84, .026, .17), follow));
         }
         axisR = direction;
-        V broad = unitVec(glm::cross(side, direction));
-        V h = right + direction * .087f;
-        V end = right + direction * .903f;
-        V middle = right + direction * .622f;
-        quad(h + broad * .021f, middle + broad * .016f, middle, h, STEEL);
-        quad(h - broad * .021f, middle - broad * .016f, middle, h, WHITE);
-        tri(middle + broad * .016f, middle - broad * .016f, end + broad * .023f, WHITE);
-        rod(right - direction * .084f, h, .019, INK, 5);
-        ball(h, {.047, .055, .056}, GOLD, lod >= 2 ? 8 : 5);
-        rod(h - broad * .117f, h + broad * .044f, .013, GOLD, 5);
-        if (lod)
-            rod(h - broad * .117f, right - direction * .109f, .011, GOLD, 5);
+        officerProp(lod, right, direction);
     } else if (bearer) {
         right = p.upper({.259 - .162 * fall, .116, .127 + .171 * fall});
         left = right + V(.018f + .045f * sin(beat * .44f) * (1.f - fall) - .06f * fall, .532f, -.091f);

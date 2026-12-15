@@ -3,6 +3,7 @@ from pathlib import Path
 import html
 import re
 import check
+import numpy as np
 from triumph_boards import shots
 from triumph import site, timeline
 
@@ -31,6 +32,27 @@ def check_captions():
     assert last>280
     print("Verified",len(lines),"story captions and",len(cues),"sound cues")
 
+def check_replays(luma):
+    """Look for copies of a whole second of action anywhere else in the film.
+
+    This catches reused footage after compression and minor colour changes.
+    Human review is still needed for a repeated pose or a different angle.
+    """
+    rate = 8
+    images = luma[:280 * 24:24 // rate].reshape(-1, 16, 6, 32, 6)
+    light = images.mean(axis=(2,4), dtype=np.float32).reshape(len(images), -1)
+    light -= light.mean(axis=1, keepdims=True)
+    light /= np.maximum(1, np.linalg.norm(light, axis=1, keepdims=True))
+    similarity = light @ light.T
+    count = len(light) - rate + 1
+    score = np.zeros((count, count), np.float32)
+    for offset in range(rate):
+        score += similarity[offset:offset+count,offset:offset+count] / rate
+    score = np.triu(score, k=rate)
+    a,b = np.unravel_index(score.argmax(), score.shape)
+    print(f"Closest one-second match {score[a,b]:.5f} at {a/rate:.3f}s and {b/rate:.3f}s")
+    assert score[a,b] < .997, "Review the two sequences for repeated footage"
+
 def main():
     reels=list(timeline())
     assert len(set(n for a,n,d in reels))==len(reels)
@@ -47,7 +69,7 @@ def main():
     assert list(map(int,re.findall('data-seek="(\\d+)"',(site/'index.html').read_text())))==[0,56,111,195]
     check_captions()
     check.check_stream(site/'cinema')
-    check.check_master()
+    check_replays(check.check_master())
 
 if __name__=='__main__':
     main()

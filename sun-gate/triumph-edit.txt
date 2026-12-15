@@ -46,7 +46,7 @@
 136.91|137.86|Footfall|36 → 48 mm|Stay just off the paving. Dust appears in the spaces between strides.
 138.68|139.58|The remaining distance|27 mm|Rise until the distance between the two ranks has almost disappeared.
 140|140.89|Contact|36 mm|Keep the feet of both men in view for the first collision.
-141.72|142.75|The red coat|38 → 56 mm|Follow one redcoat below the sight line of the men behind him.
+141.44|142.75|The red coat|38 → 56 mm|Follow one redcoat below the sight line of the men behind him.
 143.78|145.46|The colours|59 → 45 mm|Let the weight of the falling staff pull the camera down to the pavement.
 146.22|147.64|A wave of pressure|26 mm|The space at the front contracts. The rear ranks turn and give way.
 148.48|150.15|Two men under the flag|43 mm|The stretcher party is still far behind. A soldier gets both hands under the coat and pulls.

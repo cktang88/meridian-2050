@@ -18,6 +18,10 @@ Give a second reviewer the eighteen assembled combat reels from 01:51 through 02
 
 The reviewer found similar backward drops by two redcoats within three seconds. The revised officer goes to one knee and a hand. The flag shot tracks the cloth through its descent. The reviewer also caught the shield moving between two shots. The pickup now samples the transform of the previous frame. The held prop is omitted from the grounded actor once it is released.
 
+The second viewing caught a costume change between the wide and the close view of the officer. Both now use the same round shield and the same redcoat prop. Keep the camera high enough to see the release before it descends with him. The first screening also revealed fingers cutting into the marble base of the laurel. Add lift to both wrists during the reach and give Doros an arc as he withdraws.
+
+Use the one-second similarity test in [check_triumph.py](../check_triumph.py) to look for duplicated film. Inspect individual gestures independently, since changing the camera or retiming a pose can defeat an image comparison.
+
 ## Independent judging brief
 
 Screen the final assembly before looking at production notes. Record first impressions and any gaps in understanding. Evaluate story and visuals separately using the published sources and threshold at the beginning of [the earlier jury protocol](../JURY.md). Give exact times and separate scores. State what was sampled and how. A passing score has to be earned. The rubric is our adaptation of public festival and animation criteria and has no official affiliation with a festival.
