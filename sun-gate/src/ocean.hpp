@@ -81,6 +81,29 @@ void water(bool fleet, V center) {
     using namespace press;
     sea = {true, fleet, int(faces.size()), 0, center};
     float h = eye.y - center.y;
+#ifdef TRIUMPH
+    // Bound the rolled camera in an upright frustum. A steeply tilted lens
+    // can see behind the projected eye, so the first row may have negative d.
+    V forward = normalize(V(dir.x, 0, dir.z));
+    V across = cross(forward, V(0, 1, 0)), vertical = cross(across, dir);
+    float tx = .505f * W / focal, ty = .505f * H / focal;
+    float halfX = abs(dot(right, across)) * tx + abs(dot(up, across)) * ty;
+    float halfY = abs(dot(right, vertical)) * tx + abs(dot(up, vertical)) * ty;
+    float flat = dot(forward, dir);
+    float low = flat * halfY - dir.y;
+    if (low < .001f) {
+        sea.enabled = false;
+        return;
+    }
+    float slope = (flat + dir.y * halfY) / low;
+    float start = min(180.f, slope * (slope > 0 ? max(.0f, h - .82f) : h + .82f)) - .15f;
+    float far = h > 100.f ? 1900.f : 830.f;
+    float high = -dir.y - flat * halfY;
+    if (high > .001f)
+        far = min(far, (flat - dir.y * halfY) * (h + .82f) / high + .3f);
+    float span = max({1.4f, .28f * h, .39f * start});
+    float ratio = std::log(1.f + (far - start) / span);
+#else
     float low = .5f * H / focal * up.y - dir.y;
     if (low < .001f) {
         sea.enabled = false;
@@ -89,15 +112,25 @@ void water(bool fleet, V center) {
     V forward = normalize(V(dir.x, 0, dir.z));
     float start = std::clamp(.67f * (h - .65f) / low, 1.1f, 180.f);
     float ratio = std::log((h > 100.f ? 1900.f : 830.f) / start);
+#endif
     // Spend most triangles near the lens. The last strip extends beyond
     // the haze falloff and obscures the bottom of the printed sun.
     constexpr int n = 152, m = 134;
     V row[n + 1], prev, old;
     for (int j = 0; j <= m; j++) {
+#ifdef TRIUMPH
+        float d = start + span * (std::exp(ratio * j / m) - 1.f);
+        float extent = max(2.f, (flat * d - h * dir.y + 1.f) * halfX);
+#else
         float d = start * std::exp(ratio * j / m);
         float extent = max(2.f, (dot(forward, dir) * d - h * dir.y + 2.f) * W * .51f / focal);
+#endif
         for (int i = 0; i <= n; i++) {
+#ifdef TRIUMPH
+            V p = eye + forward * d + across * ((2.f * i / n - 1) * extent);
+#else
             V p = eye + forward * d + right * ((2.f * i / n - 1) * extent);
+#endif
             p.y = height(p);
             if (i && j)
                 patch(old, row[i], p, prev);

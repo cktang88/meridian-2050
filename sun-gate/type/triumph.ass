@@ -1,0 +1,79 @@
+[Script Info]
+Title: The Triumph
+ScriptType: v4.00+
+PlayResX: 1600
+PlayResY: 800
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+YCbCr Matrix: TV.709
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Memory,Libre Baskerville,60,&H00E4F6FF,&H00E4F6FF,&H3D181213,&H48191615,0,-1,0,0,100,100,0.4,0,1,1.55,1.1,2,48,48,54,1
+Style: Shade,Libre Baskerville,60,&H70181314,&H70181314,&H72181314,&HFF000000,0,-1,0,0,100,100,0.4,0,1,7,0,2,48,48,54,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.12,0:00:04.68,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:01.12,0:00:04.68,Shade,,0,0,0,,{\fad(145,195)\fs66\i0\fsp4\blur9}ASTERIA     ·     1759
+Dialogue: 2,0:00:01.12,0:00:04.68,Memory,,0,0,0,,{\fad(145,195)\fs66\i0\fsp4\blur0.63}ASTERIA     ·     1759
+Dialogue: 0,0:00:05.05,0:00:09.92,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:05.05,0:00:09.92,Shade,,0,0,0,,{\fad(145,195)\fs59\blur9}Britain wanted our harbour for its war with France.
+Dialogue: 2,0:00:05.05,0:00:09.92,Memory,,0,0,0,,{\fad(145,195)\fs59\blur0.63}Britain wanted our harbour for its war with France.
+Dialogue: 0,0:00:10.12,0:00:12.40,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:10.12,0:00:12.40,Shade,,0,0,0,,{\fad(145,195)\fs59\blur9}Our Senate refused.
+Dialogue: 2,0:00:10.12,0:00:12.40,Memory,,0,0,0,,{\fad(145,195)\fs59\blur0.63}Our Senate refused.
+Dialogue: 0,0:00:12.57,0:00:16.36,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:12.57,0:00:16.36,Shade,,0,0,0,,{\fad(145,195)\fs59\blur9}Two men claimed the honour of defending it.
+Dialogue: 2,0:00:12.57,0:00:16.36,Memory,,0,0,0,,{\fad(145,195)\fs59\blur0.63}Two men claimed the honour of defending it.
+Dialogue: 0,0:00:16.94,0:00:19.51,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:16.94,0:00:19.51,Shade,,0,0,0,,{\fad(145,195)\fs70\blur9}Which of us takes the quay?
+Dialogue: 2,0:00:16.94,0:00:19.51,Memory,,0,0,0,,{\fad(145,195)\fs70\blur0.63}Which of us takes the quay?
+Dialogue: 0,0:00:20.40,0:00:22.69,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:20.40,0:00:22.69,Shade,,0,0,0,,{\fad(145,195)\fs70\blur9}Rome built it.
+Dialogue: 2,0:00:20.40,0:00:22.69,Memory,,0,0,0,,{\fad(145,195)\fs70\blur0.63}Rome built it.
+Dialogue: 0,0:00:24.10,0:00:26.87,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:24.10,0:00:26.87,Shade,,0,0,0,,{\fad(145,195)\fs70\blur9}On Greek backs.
+Dialogue: 2,0:00:24.10,0:00:26.87,Memory,,0,0,0,,{\fad(145,195)\fs70\blur0.63}On Greek backs.
+Dialogue: 0,0:00:28.88,0:00:33.57,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:28.88,0:00:33.57,Shade,,0,0,0,,{\fad(145,195)\fs59\blur9}By one vote, Cassius of Rome won the command.
+Dialogue: 2,0:00:28.88,0:00:33.57,Memory,,0,0,0,,{\fad(145,195)\fs59\blur0.63}By one vote, Cassius of Rome won the command.
+Dialogue: 0,0:00:34.82,0:00:38.92,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:34.82,0:00:38.92,Shade,,0,0,0,,{\fad(145,195)\fs59\blur9}One bridge joined the island quay to the city.
+Dialogue: 2,0:00:34.82,0:00:38.92,Memory,,0,0,0,,{\fad(145,195)\fs59\blur0.63}One bridge joined the island quay to the city.
+Dialogue: 0,0:00:39.64,0:00:43.76,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:39.64,0:00:43.76,Shade,,0,0,0,,{\fad(145,195)\fs59\blur9}Doros of Athens got the ferryboats.
+Dialogue: 2,0:00:39.64,0:00:43.76,Memory,,0,0,0,,{\fad(145,195)\fs59\blur0.63}Doros of Athens got the ferryboats.
+Dialogue: 0,0:00:46.11,0:00:50.73,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:46.11,0:00:50.73,Shade,,0,0,0,,{\fad(145,195)\fs59\blur9}If the quay fell, no boat was to go back.
+Dialogue: 2,0:00:46.11,0:00:50.73,Memory,,0,0,0,,{\fad(145,195)\fs59\blur0.63}If the quay fell, no boat was to go back.
+Dialogue: 0,0:00:51.24,0:00:55.77,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:51.24,0:00:55.77,Shade,,0,0,0,,{\fad(145,195)\fs59\blur9}A captured ferry could carry redcoats into the city.
+Dialogue: 2,0:00:51.24,0:00:55.77,Memory,,0,0,0,,{\fad(145,195)\fs59\blur0.63}A captured ferry could carry redcoats into the city.
+Dialogue: 0,0:01:15.91,0:01:18.54,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:01:15.91,0:01:18.54,Shade,,0,0,0,,{\fad(145,195)\fs70\blur9}City side. All boats!
+Dialogue: 2,0:01:15.91,0:01:18.54,Memory,,0,0,0,,{\fad(145,195)\fs70\blur0.63}City side. All boats!
+Dialogue: 0,0:02:03.64,0:02:06.49,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:02:03.64,0:02:06.49,Shade,,0,0,0,,{\fad(145,195)\fs70\blur9}Close the gaps!
+Dialogue: 2,0:02:03.64,0:02:06.49,Memory,,0,0,0,,{\fad(145,195)\fs70\blur0.63}Close the gaps!
+Dialogue: 0,0:02:39.93,0:02:41.96,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:02:39.93,0:02:41.96,Shade,,0,0,0,,{\fad(145,195)\fs70\blur9}To the bridge!
+Dialogue: 2,0:02:39.93,0:02:41.96,Memory,,0,0,0,,{\fad(145,195)\fs70\blur0.63}To the bridge!
+Dialogue: 0,0:03:09.85,0:03:14.78,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:03:09.85,0:03:14.78,Shade,,0,0,0,,{\fad(145,195)\fs59\blur9}At noon the quay fell. Our men were still there.
+Dialogue: 2,0:03:09.85,0:03:14.78,Memory,,0,0,0,,{\fad(145,195)\fs59\blur0.63}At noon the quay fell. Our men were still there.
+Dialogue: 0,0:03:19.89,0:03:22.54,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:03:19.89,0:03:22.54,Shade,,0,0,0,,{\fad(145,195)\fs70\blur9}Doros! My men first!
+Dialogue: 2,0:03:19.89,0:03:22.54,Memory,,0,0,0,,{\fad(145,195)\fs70\blur0.63}Doros! My men first!
+Dialogue: 0,0:03:23.98,0:03:26.73,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:03:23.98,0:03:26.73,Shade,,0,0,0,,{\fad(145,195)\fs70\blur9}Turn us round.
+Dialogue: 2,0:03:23.98,0:03:26.73,Memory,,0,0,0,,{\fad(145,195)\fs70\blur0.63}Turn us round.
+Dialogue: 0,0:03:55.31,0:03:57.31,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:03:55.31,0:03:57.31,Shade,,0,0,0,,{\fad(145,195)\fs70\blur9}Cassius!
+Dialogue: 2,0:03:55.31,0:03:57.31,Memory,,0,0,0,,{\fad(145,195)\fs70\blur0.63}Cassius!
+Dialogue: 0,0:04:13.24,0:04:15.87,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:04:13.24,0:04:15.87,Shade,,0,0,0,,{\fad(145,195)\fs70\blur9}You earned this.
+Dialogue: 2,0:04:13.24,0:04:15.87,Memory,,0,0,0,,{\fad(145,195)\fs70\blur0.63}You earned this.
+Dialogue: 0,0:04:17.17,0:04:19.84,Memory,,0,0,0,,{\fad(145,195)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:04:17.17,0:04:19.84,Shade,,0,0,0,,{\fad(145,195)\fs70\blur9}I didn’t row.
+Dialogue: 2,0:04:17.17,0:04:19.84,Memory,,0,0,0,,{\fad(145,195)\fs70\blur0.63}I didn’t row.

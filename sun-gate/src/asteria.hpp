@@ -100,8 +100,18 @@ void mantle(int d, bool stone, float pace, float life) {
                                        : RED);
         }
 }
+#ifdef TRIUMPH
+// The next camera starts with the prop in the very last pose of its carrier.
+inline M *releasedDisk = nullptr;
+#endif
 void disk(V p, int d, float yaw, bool statue) {
     Scope s(p, yaw);
+#ifdef TRIUMPH
+    if (releasedDisk) {
+        *releasedDisk = model;
+        return;
+    }
+#endif
     int n = d == 2 ? 40 : d ? 16 : 8;
     rod(-.03f * X, .03f * X, .40, GOLD, n);
     cone(-.09f * X, -.032f * X, .27, .384, statue ? BRONZE : NAVY, n);
