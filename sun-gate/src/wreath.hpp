@@ -159,13 +159,16 @@ void cut(float u) {
     else if (u < 15.48f)
         key({.64, .47, .79});
     else
-        key({-.7, .41, .57});
+        key({.42, .51, .83});
     ocean::water(false, {550, 0, 0});
     {
         Scope ride(Y * heave);
         rotate(pitch, Z);
         rotate(roll, X);
-        ferry::boat(V(0), 0, t * 4.2f, 1, 4);
+        // Keep the bow oarsman and his stroke in phase across the cut at 270.
+        ferry::portraitLens = u >= 15.48f;
+        ferry::boat(V(0), 0, (u >= 15.48f ? u + 252.f : t) * 4.2f, 1, 4);
+        ferry::portraitLens = false;
         ceremony(u, present);
     }
     skyline(u, u >= 15.48f);

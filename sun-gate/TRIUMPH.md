@@ -22,6 +22,10 @@ The next four paragraphs give away the ending.
 
 **The crossing, 03:15–04:44.** The boats have been ordered away. A call from the stone edge puts a face to the cost of obeying. The moment of decision plays first in Doros’s eyes, then at the scale of a little fleet turning. His first passenger is an ordinary soldier. Cassius waits for his men, misses the easy crossing and has to jump. The laurel changes hands at the opposite end of the boat. The last close-up belongs to a rower.
 
+## Screening and revisions
+
+The [independent screening report](TRIUMPH-JURY.md) scores story and visuals separately. It describes which scenes were reviewed frame by frame, how the rest of the cut was sampled and what the reviewer still found unconvincing. The [direction brief](briefs/triumph-direction.md) records the earlier readings and animation revisions.
+
 ## Building the picture
 
 Start in this directory. Use a C++20 compiler with GLM, the Embree 4 headers and `libembree4.so.4`, Bash, Python 3, NumPy, SciPy and FFmpeg with libass and libx264. The first run of the sound programs downloads the samples credited in the [sound guide](sound/README.md). Keep the work folder separate from the earlier film because their source clocks overlap.

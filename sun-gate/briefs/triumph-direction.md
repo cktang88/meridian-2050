@@ -25,3 +25,5 @@ Use the one-second similarity test in [check_triumph.py](../check_triumph.py) to
 ## Independent judging brief
 
 Screen the final assembly before looking at production notes. Record first impressions and any gaps in understanding. Evaluate story and visuals separately using the published sources and threshold at the beginning of [the earlier jury protocol](../JURY.md). Give exact times and separate scores. State what was sampled and how. A passing score has to be earned. The rubric is our adaptation of public festival and animation criteria and has no official affiliation with a festival.
+
+On the final return, show the same bow rower on both sides of the cut at 04:30. His blue headband, rolled collar and position at the forward oar carry across from the wide shot. Use one clock for the stroke. Keep some light on the swan’s neck as the camera pulls back so that the gold laurel remains visible.

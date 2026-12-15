@@ -239,6 +239,7 @@ void rower(float phase) {
 void seated(V seat, float turn, int d, float phase, const Loom *rig = nullptr, float side = 1,
             float tuck = 0) {
     bool crew = rig != nullptr;
+    bool foreground = portraitLens && crew && seat.x > 0 && seat.z > 0 && d;
     Scope figure(seat, turn);
     V hip(0, .096f, 0);
     float lean = crew ? (.087f + .336f * cos(phase - .15f)) * (1.f - tuck) : .28f + .091f * sin(phase);
@@ -274,7 +275,13 @@ void seated(V seat, float turn, int d, float phase, const Loom *rig = nullptr, f
     if (crew) {
         cone(V(0), Y * .452f, .158, .214, NAVY, n);
         ball(Y * .414f, {.17, .13, .217}, NAVY, n);
-        cone(Y * .458f, Y * .658f, .11, .087, LINEN, n);
+        if (foreground) {
+            // A rolled linen collar sits below the jaw in the last close-up.
+            cone(Y * .48f, Y * .664f, .066, .061, SKIN, 18);
+            cone(Y * .461f, Y * .531f, .114, .087, LINEN, 18);
+            rod(Y * .523f, Y * .537f, .089f, GOLD, 18);
+        } else
+            cone(Y * .458f, Y * .658f, .11, .087, LINEN, n);
         rod(Y * .044f, Y * .108f, .176f, WOOD, n);
         rod(Y * .093f, Y * .113f, .183f, GOLD, n);
         for (float s : {-1.f, 1.f}) {
@@ -290,7 +297,7 @@ void seated(V seat, float turn, int d, float phase, const Loom *rig = nullptr, f
     }
     Scope head({-.011f, crew ? .687f : .755f, 0}, .132f * sin(phase + .82f));
     rotate(crew ? -.56f * lean + .071f : .197f, Z);
-    if (portraitLens && crew && seat.x > 0 && seat.z > 0 && d) {
+    if (foreground) {
         rotate(.29f, Y);
         rower(phase);
         return;
