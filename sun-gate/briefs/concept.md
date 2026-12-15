@@ -4,8 +4,8 @@ Design a single painting that establishes the extraordinary size, wealth and lon
 
 ## Reference order
 
-1. The first user image, [the bronze profile](../../ChatGPT%20Image%20Dec%2014%2C%202026%2C%2010_09_02%20PM.png), supplies the silhouette, chased armour, dark recesses, crest and crimson fabric.
-2. The second, [the vermilion print](../../ChatGPT%20Image%20Dec%2014%2C%202026%2C%2010_09_09%20PM.png), supplies the paper, stripes, half sun and engraved mountains.
+1. The first user image, [the bronze profile](../../refs/bronze-helm-crimson-crest.png), supplies the silhouette, chased armour, dark recesses, crest and crimson fabric.
+2. The second, [the vermilion print](../../refs/vermilion-sun-engraving.png), supplies the paper, stripes, half sun and engraved mountains.
 
 ## Generation prompt
 
