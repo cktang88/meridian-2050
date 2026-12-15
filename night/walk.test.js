@@ -10,7 +10,7 @@ import { fleet } from './cars.js'
 
 function harness() {
   globalThis.window = new EventTarget()
-  globalThis.document = {}
+  globalThis.document = new EventTarget()
   globalThis.innerWidth = 1280
   const camera = new PerspectiveCamera(50.29)
   referenceCamera(camera, wide)
@@ -22,7 +22,7 @@ function harness() {
   }
   const key = (code, down = true, value = '') =>
     window.dispatchEvent(Object.assign(new Event(down ? 'keydown' : 'keyup'), { code, key: value }))
-  return { camera, canvas, tick, key, preset }
+  return { camera, canvas, tick, key, preset, update }
 }
 
 test('Walk toward the sedan, stop at its bumper, and slide left past it', () => {
@@ -151,4 +151,39 @@ test('The inspection route turns thirty degrees either way and walks around both
   assert.ok(stops['front-quarter'].z < fleet[0][2] - 2.45)
   assert.ok(stops.hatch.x < fleet[1][0] - 2.5)
   assert.ok(stops.headlamps.x > fleet[1][0] + 2.5)
+})
+
+test('Jump cannot repeat in air and the player settles on the curb', () => {
+  solids.length = 0
+  const { camera, key, tick } = harness()
+  camera.position.set(5.22, 1.89, -11.45)
+  tick(60)
+  const standing = camera.position.y
+  key('Space')
+  tick(19)
+  assert.ok(camera.position.y > standing + 0.5)
+  key('Space', false)
+  key('Space')
+  tick(25)
+  assert.ok(Math.abs(camera.position.y - standing) < 0.001)
+  key('KeyC')
+  tick(40)
+  assert.ok(Math.abs(camera.position.y - standing + 0.55) < 0.001)
+})
+
+test('Sprinting diagonally is normalized and independent of pitch or render rate', () => {
+  solids.length = 0
+  function sprint(rate, pitch, diagonal) {
+    const { camera, key, update } = harness()
+    camera.rotation.x = pitch
+    const start = camera.position.clone()
+    key('ShiftRight')
+    key('KeyW')
+    if (diagonal) key('KeyD')
+    for (let i = 0; i < rate; i++) update(1 / rate)
+    return Math.hypot(camera.position.x - start.x, camera.position.z - start.z)
+  }
+  const straight = sprint(60, 0, false)
+  assert.ok(straight > 3.6 && straight < 3.9)
+  assert.ok(Math.abs(sprint(15, 1.4, true) - straight) < 0.001)
 })

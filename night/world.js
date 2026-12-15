@@ -3,8 +3,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 export const scene = new T.Scene(),
   solids = [],
   bulbs = []
+export const bodyRadius = 0.21
 export function block(x, z, w, d) {
-  solids.push([x, z, w * 0.5 + 0.21, d * 0.5 + 0.21])
+  solids.push([x, z, w * 0.5 + bodyRadius, d * 0.5 + bodyRadius])
 }
 export function rng(seed) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296

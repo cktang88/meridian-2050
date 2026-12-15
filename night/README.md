@@ -6,6 +6,10 @@ A first-person reconstruction of the two night street photographs. The camera st
 
 ## Explore
 
+[Walk the street on GitHub Pages](https://cktang88.github.io/meridian-2050/night-street/) · [Compare the photos](https://cktang88.github.io/meridian-2050/night-street/Compare.html)
+
+Click once inside the scene to capture the pointer. Move the mouse freely to look around. Press Escape to release it.
+
 Use a current hardware-accelerated desktop browser. For local development with Node 22.12 or later, run the following commands from this directory.
 
 ```sh
@@ -17,10 +21,11 @@ Visit http://localhost:3000/. To make a self-contained copy, run `npm run build`
 
 | Input | Action |
 | --- | --- |
-| Drag or arrow keys | Look around |
-| Double-click, Esc | Lock or release the pointer |
+| Mouse or arrow keys | Look around |
+| Click, Esc | Capture or release the pointer |
 | W A S D | Walk |
-| Shift, C | Walk faster or crouch while held |
+| Shift, C | Sprint or crouch while held |
+| Space | Jump |
 | Wheel | Change the focal length |
 | 1, 2 | Return to the wide and tight photo views |
 | 3–6 | Visit the driveway, reverse angle, distant lamps and opposite side |
@@ -44,6 +49,7 @@ Run the movement and projection tests and capture the production build with Play
 npm test
 npm run build
 npx playwright install chromium --only-shell
+node input.check.js
 FILE=1 W=1280 npm run check -- 1 2 3 4 5 6
 FILE=1 WALK=1 W=768 PREFIX=walk npm run check
 FILE=1 GL=1 W=3840 npm run check -- 1
