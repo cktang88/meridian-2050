@@ -1,4 +1,4 @@
-"""Produce the eleven story captions, linked transcript, and optional FFmpeg burn.
+"""Produce the thirteen story captions, linked transcript, and optional FFmpeg burn.
 
 Run from any directory. All cue times are absolute seconds in the 288-second cut.
 The local Libre Baskerville Italic font and its OFL license are in baskerville/.
@@ -14,15 +14,17 @@ FILTER = "ass=type/story.ass:fontsdir=type/baskerville"
 CUES = [
     (11.4, 15.7, "Mother’s name was the first word I wrote."),
     (18, 23, "She was three when the English ships left her here."),
-    (32, 36, "They were to come back for the children at dawn."),
+    (32, 36, "Mother always saved the heaviest for me."),
+    (48.1, 51.85, "The ships were due back at dawn."),
     (59.5, 63.8, "On board, it was the next morning."),
     (74, 77.5, "Forty-six years had passed in Asteria."),
     (88, 92, "They thought we’d hidden their children."),
     (112.7, 117, "We thought they’d come for ours."),
     (122.5, 127, "Mother had given me her half of the tally."),
     (216, 220, "He called me Anne."),
-    (263.6, 267.7, "Behind me, Mother answered."),
+    (263.2, 267.3, "Behind me, Mother answered."),
     (269.5, 274.5, "My grandfather was younger than Mother."),
+    (280.08, 283.91, "All we could bring James Reed was his father’s half."),
 ]
 
 HEADER = """[Script Info]

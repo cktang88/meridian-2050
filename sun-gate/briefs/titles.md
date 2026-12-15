@@ -45,3 +45,7 @@ The narrator’s lines use [Libre Baskerville Italic](https://github.com/impalla
 Open on a clean poster. Keep both download options easy to find at phone width. Follow a transcript link with autoplay blocked. Confirm the next tap starts at that line, then jump between scenes, switch on sound captions, enter full screen and replay the film. Simulate a missing stream segment and check that the smaller film picks up at the same moment. Cancel a full download halfway, retry and compare the resulting MP4 byte for byte with the joined stream.
 
 The player uses native HLS in Safari and the light build from [hls.js 1.7.5](https://www.npmjs.com/package/hls.js/v/1.7.5) on browsers with Media Source Extensions. Its [license](../../public/sun-gate/vendor/hls.js-1.7.5/LICENSE) accompanies the library. The unmodified npm file `dist/hls.light.min.js` has SHA-256 `f7e2119b620b9e46b765e9fb85c4ef8a6295b07cf29b87907425103d76518a7f`.
+
+## After the first screening
+
+The final film adds two lines. Identify the mother through a choice she makes for her daughter at the stall. Let the last words belong to the next child in the register. Keep the ship identification on the bow and quarterdeck, clear of the new window scene.

@@ -11,7 +11,7 @@ using quiet::lid;
 constexpr V X(1, 0, 0), Y(0, 1, 0), Z(0, 0, 1);
 constexpr float radius = .047f;
 struct Stage {
-    float u, walk, kneel, show, receive, fit, look, embrace;
+    float u, walk, kneel, show, receive, fit, look, embrace, squeeze;
     V child, anne, vale, fatherEyes, motherEyes, glove;
     Stage(float at) : u(at) {
         walk = beat(u, -.75, 2.19);
@@ -19,12 +19,14 @@ struct Stage {
         show = beat(u, 3.99, 5.26);
         receive = beat(u, 5.86, 7.94);
         fit = beat(u, 8.24, 9.5);
-        look = beat(u, 10.78, 11.93);
-        embrace = beat(u, 13.12, 14.88);
-        float retreat = beat(u, 7.35, 10.35), back = beat(u, 14.07, 15.69);
-        child = {18.27 + .70 * retreat - .36 * back, .013, .10 + .42 * retreat - .43 * back};
-        anne = {19.11 - .716 * receive - .167 * embrace, .012, -.02 + .056 * receive - .139 * embrace};
-        vale = {15.24 + 2.065 * walk + .039 * embrace, .012, .035 + .032 * embrace};
+        look = beat(u, 9.96, 10.87);
+        embrace = beat(u, 12.05, 13.47);
+        // She draws him in a second time as the little girl steps against her.
+        squeeze = beat(u, 13.61, 14.12) - .71f * beat(u, 14.23, 14.97) + .65f * beat(u, 15.08, 15.68);
+        float retreat = beat(u, 7.35, 10.35), back = beat(u, 13.35, 15.25);
+        child = {18.27 + .70 * retreat - .44 * back, .013, .10 + .42 * retreat - .47 * back};
+        anne = {19.11 - .716 * receive - .167 * embrace, .012, -.02 + .056 * receive - .171 * embrace};
+        vale = {15.24 + 2.065 * walk + .039 * embrace, .012, .035 + .053 * embrace};
     }
 };
 void father(Stage &s) {
@@ -33,7 +35,7 @@ void father(Stage &s) {
     float ph = mocap::phase(s.walk * 2.065f, 1.34f);
     auto g = mocap::sample(ph - PI * .5f, false, 1.34f);
     V hip = glm::mix(V(.0, .947f - .442f * k + .009f * sin(4 * u), .012f * k), g.hips, w);
-    float lean = .058f + .143f * sin(PI * k) + .072f * k - .16f * s.look + .279f * hug;
+    float lean = .058f + .143f * sin(PI * k) + .072f * k - .16f * s.look + .279f * hug + .051f * s.squeeze;
     brit::Pose p{hip, -lean, -.116f - .031f * w + g.yaw * w, .025f * sin(3 * u) + g.roll * w};
     for (float side : {-1.f, 1.f}) {
         auto leg = g.leg(side);
@@ -52,13 +54,14 @@ void father(Stage &s) {
         V hand = glm::mix(free, side > 0 ? V(.305, .831, .261) : V(.372, .59, -.149), k);
         if (side > 0) {
             hand = glm::mix(hand, V(.458, .972 + .026 * sin(2 * u), .224), show);
-            hand = glm::mix(hand, V(.314, .779, .206), beat(u, 10.17f, 11.18f));
-            hand = glm::mix(hand, V(.878, .911, .13), beat(u, 13.69, 15.04));
+            hand = glm::mix(hand, V(.314, .779, .206), beat(u, 9.51f, 10.26f));
+            hand = glm::mix(hand, V(.738 - .039 * s.squeeze, .830 + .041 * s.squeeze, .073),
+                            beat(u, 12.38, 13.58));
             s.glove = at(hand);
         } else
-            hand = glm::mix(hand, V(.723, 1.017, -.277), hug);
+            hand = glm::mix(hand, V(.681, .954, -.277), hug);
         brit::sleeve(3, shoulder, hand, side, true, V(0));
-        if (side > 0 && u < 10.6f) {
+        if (side > 0 && u < 9.9f) {
             // The rim rests on the edge of his gloved index finger.
             Scope token(hand + V(.015, .06, .016), -.104f, radius);
             rotate(-.25f + .06f * sin(u * 2), X);
@@ -73,26 +76,30 @@ void father(Stage &s) {
     Scope neck({.029, .73, 0}, -.115f + .1f * show + .224f * hug);
     s.fatherEyes = at(V(.066, 0, 0));
     float dip = -.23f + .213f * k - .286f * beat(u, 3.7f, 4.67f) + .094f * show;
-    dip += .618f * s.look - .807f * hug + .012f * sin(u * 2.6f);
-    float breath = .047f + .268f * beat(u, 10.7, 11.84) * (1 - beat(u, 12, 13.36)) + .07f * sin(k * PI);
-    brit::head(3, 3, true, dip + lean, breath, .12f * beat(u, 10.59f, 11.23f));
+    dip += .618f * s.look - .807f * hug - .098f * s.squeeze + .012f * sin(u * 2.6f);
+    float breath = .047f + .268f * beat(u, 9.97, 10.78) * (1 - beat(u, 10.9, 12.47)) + .07f * sin(k * PI);
+    brit::head(3, 3, true, dip + lean, breath, .12f * beat(u, 9.96f, 10.39f));
 }
 // Anne steps between them. Her hand takes the brass before the camera
 // cuts to the reverse angle, where the two stamped faces can be read.
 void daughter(Stage &s) {
     float u = s.u, h = s.embrace, move = s.receive;
     float dip = sin(move * PI) * .065f;
-    float bend = .084f + .14f * move + .091f * s.fit + .159f * h;
+    float bend = .084f + .14f * move + .091f * s.fit + .159f * h + .022f * s.squeeze;
     float sway = .024f * sin(u * 2.7f);
-    float inhale = beat(u, 11.65, 13.47), sob = beat(u, 12.29f, 14.21f);
-    extras::motherEmotion = {.21f * (1 - move),
-                             .07f + .57f * move * (1 - inhale),
-                             .118f * inhale,
-                             .62f * sob,
-                             .27f * inhale,
-                             .054f + .27f * sin(u * 1.2f),
-                             -.45f + .59f * inhale - .46f * h,
-                             max(lid(u, 5.94f) + lid(u, 12.96f), beat(u, 13.91f, 14.56f))};
+    // Eyes first. She recognises the face, takes a breath and barely smiles.
+    // Her lids only close once she has his shoulders in her hands.
+    float glance = beat(u, 11.09, 11.32), inhale = beat(u, 11.19, 11.67);
+    float breath = inhale * (1 - beat(u, 11.68, 12.16));
+    float smile = beat(u, 11.68, 12.48), sob = beat(u, 12.52, 13.56);
+    extras::motherEmotion = {.21f * (1 - move) + .235f * smile,
+                             .07f + .57f * move * (1 - smile),
+                             .34f * breath + .117f * sob,
+                             .078f * inhale + .50f * sob,
+                             .62f * smile,
+                             .054f + .27f * sin(u * 1.2f) - .65f * glance,
+                             -.69f + .99f * glance - .32f * inhale - .44f * h,
+                             max(lid(u, 5.94f), beat(u, 13.06f, 13.39f))};
     Scope body(s.anne);
     scaleBy({-.951, .951, .951});
     extras::Resident mother{19, WHITE, RED, true, extras::MOTHER};
@@ -121,35 +128,28 @@ void daughter(Stage &s) {
         rotate(p.yaw, Y);
         rotate(p.roll, X);
         extras::top(mother, sin(4 * u), true);
-        Scope neck({.027, .718, 0});
+        Scope neck({.027 + .016 * s.fit, .718, 0});
         s.motherEyes = at(V(.08, 0, 0));
-        extras::face(mother, true, -.089f - .16f * move + .289f * h,
-                     -.17f - .14f * move + .25f * inhale - .26f * h + .015f * sin(2 * u));
+        extras::face(mother, true, -.089f - .16f * move + .08f * inhale + .209f * h,
+                     -.17f - .14f * move + .115f * s.fit + .205f * inhale - .231f * h + .015f * sin(2 * u));
     }
     for (float side : {-1.f, 1.f}) {
         V shoulder = p.upper({.012, .449, side * .198});
-        V nearHand(.589, 1.069, .194), farHand(.232, .965, -.27);
+        V nearHand(.512, 1.076, .197), farHand(.166, 1.043, -.139);
         V hand =
             glm::mix(V(.189, .91 + .038 * sin(u * 2.76f), .24 * side), side > 0 ? nearHand : farHand, move);
         hand = glm::mix(hand, side > 0 ? V(.609, 1.146, .217) : V(.364, 1.251, -.166), s.fit);
-        hand =
-            glm::mix(hand, side > 0 ? V(.478, .949, .117) : V(.323, 1.021, -.189), beat(u, 10.15f, 11.34f));
-        hand = glm::mix(hand, side > 0 ? V(1.003, 1.099, .33) : V(.983, 1.162, -.209), h);
+        hand = glm::mix(hand, side > 0 ? V(.478, .949, .117) : V(.323, 1.021, -.189), beat(u, 9.56f, 10.48f));
+        hand = glm::mix(hand,
+                        side > 0 ? V(.879 - .031 * s.squeeze, 1.074 - .024 * s.squeeze, .326)
+                                 : V(.854, 1.063, -.169),
+                        beat(u, 12.06, 13.23));
         extras::arm(mother, side, shoulder, hand, true, false, h);
-        if (side < 0) {
-            Scope ticket(hand + V(.029, .048, .023), -.15f);
-            rotate(-.35f - h, Z);
-            box(V(0), {.141, .099, .004}, LINEN);
-            for (int i = 0; i < 5; i++)
-                box({.001, .034 - i * .012, .0022}, {.088f + .018f * sin(3.f * i), .0016, .0006}, WOOD);
-            box({.027, .012, .0024}, {.002, .076, .0006}, BRONZE);
-            ball({-.054, -.02, .002}, {.013, .013, .003}, WINE, 10);
-        }
     }
 }
 void girl(Stage &s) {
-    float u = s.u, show = beat(u, 3.53, 5.18), pass = beat(u, 7.16, 7.87);
-    float step = beat(u, 7.35, 10.35), h = s.embrace, back = beat(u, 14.12, 15.78);
+    float u = s.u, show = beat(u, 3.53, 5.18), pass = beat(u, 7.5, 7.98);
+    float step = beat(u, 7.35, 10.35), h = s.embrace, back = beat(u, 13.38, 15.32);
     extras::childEmotion = {.45f * (1 - s.kneel),
                             .25f * s.kneel * (1 - h),
                             .067f,
@@ -216,7 +216,7 @@ void hand(bool anne) {
 }
 void check(float u) {
     float join = beat(u, 8.09f, 9.5f), reach = beat(u, 7.72, 8.76);
-    float hold = beat(u, 9.5, 10.62), shift = 1 - join;
+    float hold = beat(u, 9.5, 9.96), shift = 1 - join;
     V center(.011f * (1 - reach), -.009f * hold, 0);
     V p = center + V(.007f - .023f * shift, .003f, .0);
     camera(p + V(.08f - .14f * join, .088f - .075f * join, .81f - .19f * join), p, 83, .38, .91, 3,
@@ -247,7 +247,7 @@ void meeting(float u) {
         ~Continuity() { t = saved; }
     } timer;
     t = 225.f + u;
-    if (u >= 7.79f && u < 10.63f) {
+    if (u >= 7.79f && u < 9.96f) {
         check(u);
         return;
     }
@@ -274,31 +274,31 @@ void meeting(float u) {
         quiet::key({.75, .48, .56});
         glare = .61f;
     } else if (u < 7.79f) {
-        a = beat(u, 6.27, 7.79);
-        V p = glm::mix(s.motherEyes + V(-.12, -.084, 0), V(18.068, 1.184, .143), a);
-        camera(p + V(-1.36f + .55f * a, .22, 1.96f + .34f * a), p, 62 - 12 * a, 3.7, 2.59, 8);
+        a = beat(u, 6.27, 7.48);
+        V p = glm::mix(s.motherEyes + V(-.12, -.084, 0), V(18.026, 1.126, .173), a);
+        camera(p + V(-1.36f + .55f * a, .22, 1.96f - .44f * a), p, 62 - 12 * a, 3.7, 2.59, 8);
         aperture = .92;
         quiet::key({-.68, .53, .86});
-    } else if (u < 12.34f) {
-        a = beat(u, 10.63, 12.34);
+    } else if (u < 11.07f) {
+        a = beat(u, 9.96, 11.07);
         V p = s.fatherEyes + V(.083, .022f * a - .016f, 0);
         quiet::portrait(p, {1.16f - .34f * a, .056f - .156f * a, 1.74f + .12f * a}, 87, 1.25,
                         {.56, .18, .78});
-    } else if (u < 13.89f) {
-        a = beat(u, 12.34, 13.89);
+    } else if (u < 12.72f) {
+        a = beat(u, 11.07, 12.72);
         V p = s.motherEyes + V(-.058, .014, 0);
-        quiet::portrait(p, {-1.26f + .28f * a, -.71f + .31f * a, 1.456f + .24f * a}, 91, 1.46,
-                        {-.69, .41, .71});
+        quiet::portrait(p, {-1.26f + .28f * a, -.71f + .37f * a, 1.456f + .075f * a}, 98, 1.46,
+                        {-.71, .18, .75});
     } else {
-        a = beat(u, 13.89, 16);
-        V p = V(17.85f + .083f * a, 1.196f - .117f * a, .02);
-        camera(p + V(-.63f - .38f * a, .108f - .103f * a, 2.63f + 2.55f * a), p, 54 - 7 * a, 6, 5.4, 8,
+        a = beat(u, 13.27, 16);
+        V p = V(17.773f + .16f * a, 1.246f - .182f * a, .02);
+        camera(p + V(.313f - 1.323f * a, .062f - .057f * a, 2.226f + 2.694f * a), p, 54 - 7 * a, 6, 5.4, 8,
                {.52, .21, .21});
         aperture = .91f - .43f * a;
         quiet::key({-.71, .31, .72});
     }
     port::floor(true);
-    if (u < 3.26f || u >= 13.89f) {
+    if (u < 3.26f || u >= 12.72f) {
         civ::city(-1);
         civ::doors(1);
     } else {

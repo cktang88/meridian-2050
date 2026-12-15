@@ -24,7 +24,7 @@ def check_captions():
     transcript = (site / "story.html").read_text()
     lines = re.findall(r"^Dialogue: 2,([^,]+),([^,]+),Memory,.*?\}(.+)$", script, re.M)
     links = re.findall(r'<a href="\./\?at=([\d.]+)"[^>]*>[^<]+</a>([^<]+)</p>', transcript)
-    assert len(lines) == len(links) == 11
+    assert len(lines) == len(links) == 13
 
     def seconds(stamp):
         h, m, s = stamp.split(":")
@@ -47,7 +47,7 @@ def check_captions():
         assert last <= start < end <= SECONDS
         if any(start < off and end > on for on, off in lower):
             assert "line:12%" in position, f"Sound caption covers lettering at {a}"
-        if start < 69.5 and end > 64.5:
+        if start < 57.27 and end > 52.27:
             assert "line:12%" not in position, f"Sound caption covers fleet at {a}"
         last = end
     assert last > TITLE_AT

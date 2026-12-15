@@ -1,6 +1,7 @@
 #pragma once
 #include "api.hpp"
 #include "mocap.hpp"
+#include "acting.hpp"
 
 // The Sun Gate · British figures. Local x is forward, z is the camera-side arm.
 namespace brit {
@@ -119,12 +120,36 @@ void cockedHat(int lod, bool officer, float slant) {
 }
 void head(int lod, int seed, bool officer, float dip, float exertion = 0, float flinch = 0) {
     const float r = rnd(seed + 18);
-    int hair = officer ? GREY : r < .43f ? WOOD : r < .8f ? INK : BRONZE;
+    bool vale = officer && seed == 3;
+    int hair = vale ? WOOD : officer ? GREY : r < .43f ? WOOD : r < .8f ? INK : BRONZE;
     float jaw = .93f + .15f * rnd(seed * 11 + 15), bridge = .9f + .23f * rnd(seed * 29 - 3);
     float tick = t * (1.f + .12f * r) + seed * .41f;
     float blink = unit(1 - abs(std::remainder(tick, 3.73f)) / .092f);
     float glance = .48f * sin(tick * 1.81f) + .28f * sin(.87f * tick);
     float cry = unit(.022f + .68f * exertion + .021f * sin(4.5f * tick) + .2f * flinch);
+    float notice = 0, gaze = .36f * glance, gazeY = -.09f;
+    if (vale && t >= 495.f && t < 503.f) {
+        // Eyes lead the chin down to the brass. Hold the widening for the
+        // close reverse, then find the child's face before the head lifts.
+        auto cue = [](float a, float b) { return acting::ease((t - a) / (b - a)); };
+        if (t < 499) {
+            float look = cue(495.33f, 495.52f);
+            notice = cue(495.47f, 495.96f) - .23f * cue(496.31f, 496.85f);
+            gaze = -.68f + 1.55f * look;
+            gazeY = .25f - 1.08f * look;
+            glance = -.47f + 1.42f * cue(495.43f, 495.89f);
+            dip -= .087f * cue(495.55f, 496.25f);
+            blink = 1.f - cue(495.04f, 495.14f);
+        } else {
+            float look = cue(501.26f, 501.44f);
+            notice = .36f + .64f * cue(501.26f, 501.58f) - .36f * cue(502.19f, 502.97f);
+            gaze = .94f - 1.61f * look;
+            gazeY = -.77f + 1.15f * look;
+            glance = .82f - 1.31f * cue(501.44f, 501.96f);
+            dip += .058f * cue(501.48f, 501.95f);
+            blink = cue(501.09f, 501.15f) - cue(501.17f, 501.27f);
+        }
+    }
     float jawDrop = .026f * cry;
     Scope move(V(0), .294f * (rnd(seed + 591) - .5f) + .094f * glance - .178f * flinch);
     rotate(dip, side);
@@ -136,80 +161,92 @@ void head(int lod, int seed, bool officer, float dip, float exertion = 0, float 
     }
     int k = lod == 3 ? 28 : lod >= 2 ? 18 : 9;
     // Planes of jaw, temple and brow recede in profile, under the brim.
-    loft(k, {{-.13f - jawDrop, .059, .021, .034, SKIN},
-             {-.123f - jawDrop, .041, .054, .053f * jaw, SKIN},
-             {-.106f - jawDrop, .031, .071, .064f * jaw, SKIN},
-             {-.091f - jawDrop, .018, .076, .072f * jaw, SKIN},
-             {-.078, .014, .085, .077, SKIN},
-             {-.062, .01, .088, .082, SKIN},
-             {-.034, .002, .094, .088, SKIN},
-             {-.021, -.003, .1, .084, SKIN},
-             {.004, -.009, .095, .08, SKIN},
-             {.017, -.007, .109, .081, SKIN},
-             {.07, -.012, .105, .087, SKIN}});
+    bool portrait = vale && lod >= 2;
+    if (portrait) {
+        acting::Sculpt face(false, 0, 0, unit(cry + .19f * notice), 0, 0, gaze, gazeY, blink);
+        face.vale = true;
+        face.recognition = notice;
+        face.head();
+        face.eye(-1);
+        face.eye(1);
+        face.lips();
+    } else
+        loft(k, {{-.13f - jawDrop, .059, .021, .034, SKIN},
+                 {-.123f - jawDrop, .041, .054, .053f * jaw, SKIN},
+                 {-.106f - jawDrop, .031, .071, .064f * jaw, SKIN},
+                 {-.091f - jawDrop, .018, .076, .072f * jaw, SKIN},
+                 {-.078, .014, .085, .077, SKIN},
+                 {-.062, .01, .088, .082, SKIN},
+                 {-.034, .002, .094, .088, SKIN},
+                 {-.021, -.003, .1, .084, SKIN},
+                 {.004, -.009, .095, .08, SKIN},
+                 {.017, -.007, .109, .081, SKIN},
+                 {.07, -.012, .105, .087, SKIN}});
     float tipX = .124f + .048f * (bridge - 1);
     V tip(tipX, -.043, 0);
     for (float s : {-1.f, 1.f}) {
         V a(.087, .018, .01 * s), b(.098, -.051, .019 * s), c(.101, -.057, 0);
         if (lod >= 2) {
-            V d(.104, .012, 0), e(.11, -.018, .006 * s), f(tipX - .005, -.049, .007 * s);
-            V ridge(.11, -.018, 0), wing(.109, -.049, .017 * s);
-            quad(a, d, ridge, e, SKIN);
-            quad(e, ridge, tip, f, SKIN);
-            tri(tip, c, f, SKIN);
-            tri(b, c, f, SKIN);
-            quad(a, e, f, b, SKIN);
-            tri(b, wing, f, BRONZE);
-            tri(e, wing, f, SKIN);
-            tri(b, wing, e, SKIN);
-            tri(b, c, wing, BRONZE);
-            // Brow compresses on effort, but the eyes still track the horizon.
-            float lift = .005f * sin(.52f * tick) * s + .003f * flinch;
-            V brow(.104, .008f - .005f * cry + lift, .013 * s);
-            V browEnd(.069, .016f + lift, .067 * s), arch(.096, .014f + .003f * cry, .043 * s);
+            if (!portrait) {
+                V d(.104, .012, 0), e(.11, -.018, .006 * s), f(tipX - .005, -.049, .007 * s);
+                V ridge(.11, -.018, 0), wing(.109, -.049, .017 * s);
+                quad(a, d, ridge, e, SKIN);
+                quad(e, ridge, tip, f, SKIN);
+                tri(tip, c, f, SKIN);
+                tri(b, c, f, SKIN);
+                quad(a, e, f, b, SKIN);
+                tri(b, wing, f, BRONZE);
+                tri(e, wing, f, SKIN);
+                tri(b, wing, e, SKIN);
+                tri(b, c, wing, BRONZE);
+                // Brow compresses on effort, but the eyes still track the horizon.
+                float lift = .005f * sin(.52f * tick) * s + .003f * flinch;
+                V brow(.104, .008f - .005f * cry + lift, .013 * s);
+                V browEnd(.069, .016f + lift, .067 * s), arch(.096, .014f + .003f * cry, .043 * s);
 
-            quad(brow, arch, arch + up * .008f, brow + up * .009f, hair);
-            tri(arch, browEnd, arch + up * .008f, hair);
-            tri(brow, arch, V(.093, .003, .036 * s), BRONZE);
-            V e0(.098, -.006, .014 * s), e1(.077, -.004, .055 * s);
-            V lower(.094, -.011, .035 * s), tip(.095, .001, .035 * s);
-            V top = between(tip, lower, blink);
-            quad(e0, top, e1, lower, WHITE);
-            seam(e0, top, up * .0014f, INK);
-            seam(top, e1, up * .0015f, INK);
-            V iris(.0955, -.0055, .032 * s + .0042 * glance);
-            if (blink < .8f) {
-                float h = 1 - blink;
-                ball(iris, {.0037, .0058 * h, .0052}, WOOD, 9);
-                ball(iris + forward * .002f, {.0026, .0048 * h, .0036}, INK, 8);
-                if (lod == 3)
-                    ball(iris + forward * .0046f + up * .0016f, {.0009, .0014 * h, .0011}, WHITE, 6);
-            }
-            tri(e1, lower, V(.078, -.015, .053 * s), BRONZE);
-            V cheek(.086, -.034, .047 * s);
-            quad(lower, e1, cheek, V(.091, -.039, .043 * s), SKIN);
-            tri(e1, cheek, {.058, -.029, .071 * s}, SKIN);
-            // Form the aperture and two lip planes as the jaw drops.
-            V lip(.106, -.076, 0), crest(.106, -.074, .009 * s), end(.095, -.081, .031 * s);
-            V bottom(.106, -.081f - jawDrop, 0), ledge(.104, -.082f - jawDrop * .86f, .017 * s);
-            tri(lip, end, lip + up * .006f, BRONZE);
-            quad(lip, crest, end, ledge, INK);
-            tri(lip, ledge, bottom, INK);
-            seam(lip, end, up * .0019f, INK);
-            quad(bottom, ledge, ledge - up * .004f, bottom - up * .004f, SKIN);
-            tri(bottom - up * .004f, ledge, bottom - up * .007f, BRONZE);
-            if (cry > .18f) {
-                tri(lip - up * .0014f, between(lip, end, .84), lip - up * min(.006f, .009f * cry), LINEN);
-                quad(bottom, ledge, ledge + up * .002f, bottom + up * .002f, WINE);
-            }
-            if (lod == 3) {
-                for (int j = 0; j < 12; ++j) {
-                    V p = between(brow, arch, j / 12.f);
-                    seam(p, p + V(-.002, .008, .005 * s), up * .0006f, hair);
+                quad(brow, arch, arch + up * .008f, brow + up * .009f, hair);
+                tri(arch, browEnd, arch + up * .008f, hair);
+                tri(brow, arch, V(.093, .003, .036 * s), BRONZE);
+                V e0(.098, -.006, .014 * s), e1(.077, -.004, .055 * s);
+                V lower(.094, -.011, .035 * s), tip(.095, .001, .035 * s);
+                V top = between(tip, lower, blink);
+                quad(e0, top, e1, lower, WHITE);
+                seam(e0, top, up * .0014f, INK);
+                seam(top, e1, up * .0015f, INK);
+                V iris(.0955, -.0055, .032 * s + .0042 * glance);
+                if (blink < .8f) {
+                    float h = 1 - blink;
+                    ball(iris, {.0037, .0058 * h, .0052}, WOOD, 9);
+                    ball(iris + forward * .002f, {.0026, .0048 * h, .0036}, INK, 8);
+                    if (lod == 3)
+                        ball(iris + forward * .0046f + up * .0016f, {.0009, .0014 * h, .0011}, WHITE, 6);
                 }
-                for (int i = 0; i < 3; ++i) {
-                    V p = e1 + V(-.001, -.001 * i, .001 * s);
-                    seam(p, p + V(-.011, .002 - .004 * i, .008 * s), up * .00085f, BRONZE);
+                tri(e1, lower, V(.078, -.015, .053 * s), BRONZE);
+                V cheek(.086, -.034, .047 * s);
+                quad(lower, e1, cheek, V(.091, -.039, .043 * s), SKIN);
+                tri(e1, cheek, {.058, -.029, .071 * s}, SKIN);
+                // Form the aperture and two lip planes as the jaw drops.
+                V lip(.106, -.076, 0), crest(.106, -.074, .009 * s), end(.095, -.081, .031 * s);
+                V bottom(.106, -.081f - jawDrop, 0), ledge(.104, -.082f - jawDrop * .86f, .017 * s);
+                tri(lip, end, lip + up * .006f, BRONZE);
+                quad(lip, crest, end, ledge, INK);
+                tri(lip, ledge, bottom, INK);
+                seam(lip, end, up * .0019f, INK);
+                quad(bottom, ledge, ledge - up * .004f, bottom - up * .004f, SKIN);
+                tri(bottom - up * .004f, ledge, bottom - up * .007f, BRONZE);
+                if (cry > .18f) {
+                    tri(lip - up * .0014f, between(lip, end, .84), lip - up * min(.006f, .009f * cry), LINEN);
+                    quad(bottom, ledge, ledge + up * .002f, bottom + up * .002f, WINE);
+                }
+                if (lod == 3) {
+                    for (int j = 0; j < 12; ++j) {
+                        V p = between(brow, arch, j / 12.f);
+                        seam(p, p + V(-.002, .008, .005 * s), up * .0006f, hair);
+                    }
+                    for (int i = 0; i < 3; ++i) {
+                        V p = e1 + V(-.001, -.001 * i, .001 * s);
+                        seam(p, p + V(-.011, .002 - .004 * i, .008 * s), up * .00085f, BRONZE);
+                    }
                 }
             }
             ball({-.009, -.035, .082 * s}, {.019, .031, .013}, SKIN, 9);
@@ -220,11 +257,15 @@ void head(int lod, int seed, bool officer, float dip, float exertion = 0, float 
             for (int j = 0; j < 2; ++j) {
                 V base(-.086, .015 - j * .031, .064 * s), end(.009, .025 - .025 * j, .079 * s);
                 cone(base, end, .025, .018, hair, 8);
-                rod(base + side * (.021f * s), end + side * (.016f * s), .0024, hair == INK ? WOOD : GREY, 4);
+                rod(base + side * (.021f * s), end + side * (.016f * s), .0024,
+                    vale          ? BRONZE
+                    : hair == INK ? WOOD
+                                  : GREY,
+                    4);
                 if (lod == 3)
                     for (int k = 0; k < 8; ++k) {
                         V p = between(base, end, (k + .2f) / 8);
-                        ball(p, V(.016, .023, .021), k % 5 ? hair : WOOD, 8);
+                        ball(p, V(.016, .023, .021), k % 5 ? hair : vale ? INK : WOOD, 8);
                         rod(p + V(.002, .013, .016 * s), p + V(-.005, -.008, .019 * s), .0015, INK, 4);
                     }
             }

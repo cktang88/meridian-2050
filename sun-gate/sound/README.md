@@ -6,7 +6,7 @@ A clarinet introduces the family waltz over the old register. The first five not
 
 ## Cue sheet
 
-Times are seconds from the first frame. The [English sound captions](../../public/sun-gate/sound.vtt) follow the same clock. The 76 cues include 22 placed near the top to leave room for the story lettering.
+Times are seconds from the first frame. The [English sound captions](../../public/sun-gate/sound.vtt) follow the same clock. The 78 cues include 25 placed near the top to leave room for the story lettering.
 
 | Screen time | Picture and sound |
 |---|---|
@@ -15,7 +15,8 @@ Times are seconds from the first frame. The [English sound captions](../../publi
 | 24–40 | Plucked strings and the oboe weave through the market crowd. Two harp notes mark the fruit changing hands at 32. |
 | 40–52 | Wings scatter as the statue comes into view. The music breaks off, leaving a quiet horizon. |
 | 52–64 | A flag snaps above the officer. The other half of the token rings at 58.55. A fresh sheet flutters against the creaking timbers. |
-| 64–76 | The muted horn steps up a semitone and drops a tritone. Two offshore shocks roll in at 70.25 and 70.7. The alarm strikes at 72, 73, 74 and 75. |
+| 64–70 | The officer appeals wordlessly over a muted horn. Two hinges creak as the shutters swing at 66.47. Wood strikes wood at 67.71 and the fittings rattle. |
+| 70–76 | Two offshore shocks roll in at 70.25 and 70.7. The alarm strikes at 72, 73, 74 and 75. |
 | 76–96 | The crowd scatters over bars of seven and eight beats. Stone breaks at 83.85, 84.2 and 85.65. Debris trails into marching boots and two side drums. |
 | 96–113 | The mother’s oboe melody breaks off. The fruit bounces at 101 with just one harp note. The bronze doors grind together and hit at 112.8. |
 | 113–122 | A child calls from the left at 114.51. The mother answers on the right at 116.31 and 118.31. The child’s reply at 119.72 trails into a broken breath. |
@@ -29,7 +30,7 @@ Times are seconds from the first frame. The [English sound captions](../../publi
 | 215–229 | The field goes quiet. The child’s token rings at 218 and a higher note answers at 218.63. Metal clatters onto stone at 224 and 225.3. A slow movement of cloth and the tap of wood mark the colours being lowered at 228.5. |
 | 229–246 | Boots recede to the left. Drums lose their pattern. The gate opens at 238. |
 | 246–253 | The oboe and flute play in octaves. Footsteps stop and cloth rustles at the embrace at 250. |
-| 253–269 | The officer kneels. Separate chimes at 256.14 and 259.06 give way to a single click at 262.5. The joined fifth sustains under the family melody and a wordless choir. |
+| 253–269 | The officer kneels. Separate chimes at 256.14 and 259.06 give way to a single click at 262.5. The mother draws breath at 264.3 as the joined fifth sustains under the family melody and a wordless choir. |
 | 269–276 | Dishes clink at the stall. Both harp notes return over breakfast at 272.5. |
 | 276–280 | A pen scratches across the register. The last fragment of the waltz follows its strokes. Surf returns under the final letters. |
 | 280–288 | Gulls and brass fill the wide view. The last chord resolves into major on the title at 284. |
@@ -73,12 +74,14 @@ Three consecutive falls initially had the same high ring. Different weights and 
 
 The first family mix cut off a horn at a scene change and buried the differences between the two chimes. I carried the horn’s decay into the next space and made each token louder against the waltz. I then matched the chimes to the hand and camera movements and shortened the pen strokes to fit the signature.
 
-[check.py](check.py) passed 48 cue checks, the quiet passage, the end fade and a mono check for both pitches at frame 6,300. The same script checks 39 cues in the four-minute source. FFmpeg measured these levels on the final mix and a test encode.
+The first shutter pass was hard to hear against the drums. The final mix lowers the drums and sea briefly, then restores the full storm before the first offshore shock. The mother’s breath peaks with her answer at 264.3.
+
+[check.py](check.py) passed 51 cue checks, the quiet passage, the end fade and a mono check for both pitches at frame 6,300. The same script checks 39 cues in the four-minute source. FFmpeg measured these levels on the final mix and a test encode.
 
 | Format | Integrated loudness | Loudness range | True peak |
 |---|---:|---:|---:|
 | 48 kHz 16-bit stereo master | −15.7 LUFS | 11.5 LU | −2.2 dBTP |
-| 192 kb/s AAC test | −15.8 LUFS | 11.5 LU | −2.1 dBTP |
+| 192 kb/s AAC test | −15.8 LUFS | 11.5 LU | −2.0 dBTP |
 
 ## Instrument credits
 

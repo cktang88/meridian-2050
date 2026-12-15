@@ -2,7 +2,7 @@
 #include "api.hpp"
 namespace tally {
 // A claim check broken from one stamped disc. Each owner keeps a copy of the number.
-void half(bool mother) {
+void half(bool mother, bool reed = false) {
     float s = mother ? -1.f : 1.f;
     V up(0, 0, 1);
     auto edge = [&](int i, float r = 1.f) {
@@ -36,8 +36,19 @@ void half(bool mother) {
     stroke(-.061, .21, -.035, .128);
     stroke(-.035, .128, -.249, -.183);
     stroke(-.249, -.183, -.013, -.183);
-    stroke(.035, .196, .277, .196);
-    stroke(.277, .196, .098, -.21);
+    if (reed) {
+        // James Reed, the next entry on both registers.
+        for (float y : {-.103f, .103f}) {
+            for (int i = 0; i < 16; i++) {
+                float a = PI * i / 8, b = PI * (i + 1) / 8;
+                stroke(.151f + .106f * cos(a), y + .101f * sin(a), .151f + .106f * cos(b),
+                       y + .101f * sin(b));
+            }
+        }
+    } else {
+        stroke(.035, .196, .277, .196);
+        stroke(.277, .196, .098, -.21);
+    }
     for (float y : {.64f, -.64f}) {
         V q(.319f * s, y, .09);
         ball(q, V(.112, .112, .017), BRONZE, 16);

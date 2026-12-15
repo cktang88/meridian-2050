@@ -12,7 +12,7 @@ void field(float x, int first, int last, int rows, bool wide) {
         float gap = 1.25f - .29f * hit - .12f * counter + .08f * sin(2 * t + i);
         float q = x + bias + .21f * sin(2.07f * t + i);
         for (int j = 0; j < rows; j++) {
-            if (!j && !i)
+            if ((!j && !i) || (t > 176 && i==1 && j<=1))
                 continue;
             int k = i + j * 38 + 219;
             float h = height(k), a = rnd(k);
@@ -201,7 +201,7 @@ void stagger() {
         dust(.22);
         embers(.29);
         extras::childEmotion = {0, .33f, .23f, .14f, .12f, -.16f, -.3f + .55f * c, quiet::lid(t, 174.5)};
-        childOnRoad(kid.x, kid.z, 0, .565f * u, .67f * (1 - u), .24f + .75f * u, .062f);
+        childOnRoad(kid.x, kid.z, 0, .565f * u, .67f * (1 - u), .13f + .48f * u - .40f * c, .082f + .15f*c);
         {
             Scope g(p);
             guardian(2, 0, 9, 0, lift);

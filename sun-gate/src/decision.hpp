@@ -13,8 +13,15 @@ void vale(V foot, float yaw, float nod, float call, float raise, float handDown,
         V hand = glm::mix(V(.272, 1.265, .328 * j), V(.127, .876, .316 * j), handDown);
         if (j > 0)
             hand = glm::mix(hand, V(.327, 1.404, .298), raise);
-        if (!token && j < 0)
-            hand = glm::mix(hand, V(.122, 2.117, -.241), raise);
+        if (t >= 195 && t < 198) {
+            if (j < 0) {
+                float open = beat(195.37, 195.71);
+                // The near hand holds the brass independently through this cut.
+                hand = glm::mix(V(.24, 1.266, -.19), V(.21, .95, -.31), open);
+                hand = glm::mix(hand, V(.122, 2.117, -.241), beat(196.06, 197.4));
+            } else
+                hand = V(.327, 1.404, .298);
+        }
         brit::sleeve(3, p.upper({.006, .447, .202 * j}), hand, j, true, V(0));
         if (token && j > 0) {
             Scope coin(hand + V(.019, .065, .022), -.163, .047f);
@@ -62,10 +69,31 @@ void cross() {
     float push = beat(185.42, 186.36) - beat(188.04, 189.56);
     float xc = -2.56f;
     V pos(xc, 1.11f, .07);
+    // Retreat from the mantle. Look at the token, then walk around the near
+    // shoulder until all three faces are on the same side of the shield.
+    float back = beat(177.04, 178.59);
+    float around = beat(186.31, 187.66), enter = beat(188.84, 190.31);
+    float glance = beat(183.74, 184.23) * (1 - beat(185.15, 185.69));
+    float lift = beat(191.84, 194.74);
+    float progress = .67f * back + .76f * around + .84f * enter;
+    float move = .89f * sin(PI * back) + 1.05f * sin(PI * around) + 1.2f * sin(PI * enter);
+    V girl(-1.13f + .59f * back - .69f * around - .88f * enter, .01,
+           .71f + .17f * back + .49f * around - .06f * enter);
+    float hand = .21f - .18f * back + .52f * glance + .89f * lift;
+    float turn = .23f - .15f * back + .19f * around - .74f * enter;
+    extras::childEmotion = {.01,
+                            .61f - .54f * lift,
+                            .12f + .52f * lift,
+                            .15f,
+                            .08f * lift,
+                            -.35f + .55f * lift,
+                            .24f - .76f * glance,
+                            quiet::lid(t, 182.32) + quiet::lid(t, 185.42) + quiet::lid(t, 193.34)};
+    childOnRoad(girl.x, girl.z, turn, progress, move, hand, .11f - .22f * glance);
     bool wide = false, officer = true;
     if (t < 179.72) {
         float a = beat(177, 179.72);
-        track(pos + V(.09, .015, 0), .43 - .79 * a, 5.9f - .53f * a, -.32f - .05f * a, 36 + 4 * a, -.048f,
+        track(pos + V(.29, .005, .17), .17 - .36 * a, 6.2f - .23f * a, -.22f - .05f * a, 34 + 4 * a, -.048f,
               .348);
     } else if (t < 181.15) {
         float a = beat(179.72, 181.15);
@@ -81,30 +109,33 @@ void cross() {
         shutter = .53f * jab(182.15, .17, .16);
     } else if (t < 185.76f) {
         float a = beat(183.63, 185.76);
-        track(pos + V(.031, .24, .11), .19f + .76f * a, 3.66f - .2f * a, -.41f + .48f * a, 46 + 3 * third,
-              .04f - .077f * a, .62);
+        V subject = girl + V(-.132f, 1.135f - .065f * glance, .032f);
+        quiet::portrait(subject, V(-1.22f + .3f * a, .152f, 1.76f - .31f * a), 69 + 9 * a, 2.6,
+                        {-.73, .37, .71}, -.06f + .069f * a);
+        focus = length(eye - subject) - .073f - .196f * glance;
+        street();
+        dust(.22);
+        return;
     } else if (t < 188.15f) {
         float a = beat(185.76, 188.15);
-        camera({-8.1 + 6.55 * a, 9.71, 4.93 - a * 2}, {-2.66, .88, -.11}, 35, 17, 9, 22);
+        camera({-5.3 + 4.41 * a, 8.34, 5.22 - a}, {-2.41, .88, .65}, 31, 17, 9, 22);
         roll(-.26f + .4f * a);
         wide = true;
     } else if (t < 190.87f) {
         float a = beat(188.15, 190.87);
-        track(pos + V(-.051, -.27 + .55 * a, .07), -.31f + .69f * a, 4.51f - .34f * a, -.73f + .412f * a,
-              35 + 7 * a, .073f - .19f * low, .37);
+        track(girl + V(-.091, .93 + .21 * a, .01), -.24f - .24f * a, 3.38f + .43f * a, -.39f + .43f * a,
+              46 - 7 * a, .036f - .074f * a, .33);
     } else if (t < 193.3) {
         float a = beat(190.87, 193.3);
-        track(pos + V(.04, .26, .08), .94 - 1.45 * a, 3.49, .268f, 42 + 28 * last, .086f - .071f * a, .36);
+        track(pos + V(-.012, .205, .73), .18f - .31f * a, 5.51f - .67f * a, .31f, 44 + 4 * a,
+              .041f - .051f * a, .21);
         shutter = .43f * jab(192.19, .18, .12);
     } else {
         officer = false;
-        V target(-.48, 1.14, .81);
-        track(target, -.23 + .15 * memory, 2.06f - .33f * memory, .214f, 59 + 5 * memory,
+        V target = girl + V(-.15, 1.124, .035);
+        track(target, -.37 + .18 * memory, 2.16f - .33f * memory, .214f, 59 + 5 * memory,
               .018f - .029f * memory, .1);
         quiet::key({-.86f, .464f, .52f});
-        extras::childEmotion = {0,    .55f - .51f * memory, .12f + .49f * memory, .19f, .118f * memory, .17,
-                                .43f, quiet::lid(t, 193.69)};
-        childOnRoad(-.48, .81, .37, 0, 0, .14f + .78f * memory, .11f);
         street();
         dust(.19);
         embers(.23);
@@ -117,16 +148,14 @@ void cross() {
     float counter = jab(179.46, .28, .62) + jab(185.36, .21, .48) + jab(190.02, .25, .66);
     float caught = jab(182.53, .24, .63) + jab(192.89, .43, .47);
     {
-        Scope red({xc - .95 - .49 * rail + .16 * push, .01, -.24 * push}, .043f * rail + .16f * push);
+        Scope red({xc - .95 - .49 * rail + .16 * push, .01, -.24 * push},
+                  .043f * rail + .16f * push - .37f * lift);
         brit::man(wide ? 1 : 3, 3, 3, -counter * .89f + .83f * low + .39f * push, vy + .31f * push);
     }
     {
-        Scope gold({xc + .964 - .15 * rail + .35 * push, .01, .17 * push}, -.14f * push);
+        Scope gold({xc + .964 - .15 * rail + .35 * push + .23 * lift, .01, .17 * push - .47 * lift},
+                   -.14f * push);
         guardian(d, 0, 4, -caught * .84f + .75f * low, exert + .31f * counter + .54f * push);
-    }
-    if (wide) {
-        extras::childEmotion = {0, .51, .3};
-        childOnRoad(-.48, .81, .35, 0, 0, .1, .14);
     }
     for (float onset : {179.f, 182.2f, 185.f, 189.6f, 192.4f})
         trace(onset);
@@ -160,11 +189,11 @@ void discover(float u) {
         float a = ramp(u / 2.08f);
         V c(-3.55, 1.646, .035);
         quiet::portrait(c, V(1.33f - .14f * a, .122, 1.67 - .39 * a), 83, 1.84, {.8, .32, .71});
-        vale({-3.55, .01, 0}, 0, -.16f * a, .16f + .47f * sin(PI * a), 0, .58f, false);
+        vale({-3.55, .01, 0}, 0, -.041f - .23f * a, .65f - .5f * a, .17f * (1 - a), .42f * a, false);
     } else if (u < 4.36) {
         // Hands, faces and numbers are exposed on the same side of the line.
         extras::childEmotion = {0, .12, .58, .13, .09, .1, .3};
-        childOnRoad(-.48, .81, .17, 0, 0, .93f, .11f);
+        childOnRoad(-2.11, 1.31, -.47, 0, 0, .93f, .11f);
         glare = .26f;
         V c = quiet::checkPosition;
         float a = ramp((u - 2.08f) / 2.28f);
@@ -184,7 +213,7 @@ void discover(float u) {
         float a = ramp((u - 5.94f) / 1.83f);
         V p(-3.56, 1.68, .045);
         quiet::portrait(p, V(1.32 - .1 * a, -.12, 1.74 + .28 * a), 82, 2.18, {.63, .46, .84});
-        vale({-3.55, .01, 0}, 0, -.32f + .27f * a, .12 + .51 * a, .94, 0, true);
+        vale({-3.55, .01, 0}, 0, -.38f + .27f * a, .12 + .51 * a, .94, 0, true);
     }
     civ::lod = 1;
     civ::stoa();
@@ -216,9 +245,9 @@ void silence() {
         float drop = sat((t - 195.43f) / .55f);
         float high = max(.085f, 1.276f - 1.194f * drop * drop);
         high += .086f * jab(196.132, .16, .173);
-        V h(-3.31f + .041f * drop, high, .192);
+        V h(-3.31f + .041f * drop, high, -.19);
         V p = h + V(.18, .051, 0);
-        camera(p + V(.53, .21, 1.86 + .34 * drop), p, 53, 3, 2.34, 5);
+        camera(p + V(1.27, .21, 1.62 + .34 * drop), p, 53, 3, 2.34, 5);
         aperture = .82f;
         roll(.051f - .099f * drop);
         {
@@ -231,14 +260,15 @@ void silence() {
             tri({.08, .028, 0}, {.08, 0, .016}, {.96, .045, 0}, WHITE);
             tri({.08, -.028, 0}, {.08, 0, .016}, {.96, .045, 0}, STEEL);
         }
-        vale({-3.55, .01, 0}, 0, -.22f, .18f, 0, 0, false);
+        vale({-3.55, .01, 0}, 0, -.22f, .18f, .96f, 0, true);
+        quiet::key({.67, .39, .62});
         quake(195.98, .26);
     } else if (t < 197.92) {
         float a = beat(195, 197.92);
         track({-3.45, 1.45, .08}, .83f - .47f * a, 3.47f + .51f * a, -.07, 41 - 8 * a, .042f - .067f * a,
               .12);
         quiet::key({.63, .48, .76});
-        vale({-3.55, .01, 0}, -.88f * order, -.115f, .62, order, 1, false);
+        vale({-3.55, .01, 0}, -.88f * order, -.115f, .62, order, 0, true);
         {
             Scope q({-1.56, .009, 0});
             guardian(2, 0, 0, .37f * order, .7f - order * .32f);
@@ -272,10 +302,10 @@ void ebb() {
             int k = district(1, i);
             float h = height(k);
             if (i % 3 == 0) {
-                Scope s({-1.06, .012, i * 1.01});
+                Scope s({-1.06 + .67 * (rnd(k) - .5), .012, i * 1.01}, -1.3f + 2.76f * rnd(k + 173), h);
                 guardian(0, k, 7, 0, 1);
             } else {
-                Scope s({-3.61, .01, i * 1.2});
+                Scope s({-3.61 + .81 * (rnd(k + 82) - .5), .01, i * 1.2}, -1.3f + 2.65f * rnd(k + 13), h);
                 brit::man(0, k, 6, 0, 1);
             }
             for (int j = 0; j < 4; j++) {
@@ -291,7 +321,7 @@ void ebb() {
                 }
         }
         vale({-3.55, .01, 0}, 0, -.1, 0, .3, 1, true);
-        childOnRoad(-.48, .81, .17, 0, 0, .93f, .11f);
+        childOnRoad(-2.11, 1.31, -.47, 0, 0, .93f, .11f);
         {
             Scope q({-1.56, .009, -.76});
             guardian(1, 0, 0, .37, .32);
@@ -299,10 +329,34 @@ void ebb() {
     } else if (t < 207.16) {
         // The living pass on either side of the still. Hold the ground axis.
         V p(-4.52, .197, -.84);
-        camera(p + V(.13 - .42 * beat(204.4, 207.16), .174, 2.67), p, 44, 4, 3.1, 7);
-        aperture = 1;
-        roll(.026);
-        quiet::key({-.64, .316, .73});
+        V brass(-4.238, .019, -.215);
+        if (t < 205.76f) {
+            float a = beat(204.4, 205.76);
+            camera(p + V(.13 - .42 * a, .174 + .21 * a, 2.67 - .71 * a), p + V(.12, -.054, .15) * a, 44, 4,
+                   3.1, 7);
+            aperture = .62;
+            roll(.026);
+            quiet::key({-.64, .316, .73});
+        } else {
+            float a = beat(205.76, 207.16);
+            V target = brass + V(.019, .004, .004);
+            V from(.023 - .036 * a, .41 - .113 * a, .261 - .046 * a);
+            camera(target + from, target, 72 + 9 * a, 1.2, 1.0, 2);
+            aperture = .9;
+            focus = length(from);
+            glare = .25;
+            quiet::key({-.71, .52, -.36});
+        }
+        {
+            Scope medal(brass, -.193, .047f);
+            rotate(-PI * .5f, X);
+            tally::half(false, true);
+        }
+        for (int j = 0; j < 35; j++) {
+            float v = j / 34.f;
+            V knot = brass + V(.015f - .143f * v - .012f * sin(v * 7), .007, -.03f - .176f * v);
+            ball(knot, V(.0036, .003, .0052), j % 2 ? BRONZE : GOLD, 6);
+        }
         {
             Scope q({-3.517, .009, -.75}, -.19f);
             brit::man(2, 42, 6, 0, 1);
@@ -318,7 +372,7 @@ void ebb() {
         camera(p + V(.61 - 1.62 * a, .36f, 5.74), p, 42 - 6 * a, 10, 6, 15, {.61, .145, .221});
         vale({-2.79, .009, 0}, 0, -.238, .088, .92, 0, true);
         extras::childEmotion = {0, .12, 0, .28, .46, 0, .48};
-        childOnRoad(-.49, .38, PI * a, .96 * a, 0, .96f * (1 - a), -.1);
+        childOnRoad(-2.11 + .76 * a, 1.31, -.47f + (PI + .47f) * a, .96 * a, 0, .96f * (1 - a), -.1);
         {
             Scope q({.64, .009, -.75}, -.89);
             guardian(2, 0, 10, 0, a);

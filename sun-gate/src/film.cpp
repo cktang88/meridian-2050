@@ -19,6 +19,7 @@
 #include "struggle.hpp"
 #include "decision.hpp"
 #include "coda.hpp"
+#include "window.hpp"
 // Reels above 300 seconds are memory scenes. finish.py interleaves them
 // with the continuous action at delivery time. These clocks are independent.
 void story(float time) {
@@ -52,6 +53,8 @@ void story(float time) {
         quiet::cut(t);
     else if (t < 44)
         dawn::omen(t);
+    else if (t >= 50 && t < 55.21f)
+        window_scene::cut(t - 50);
     else if (t < 58)
         tempest::cut(t);
     else if (t < 62)

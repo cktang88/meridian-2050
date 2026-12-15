@@ -80,12 +80,15 @@ def check(path):
         marks += [
             (23.02, "register"),
             (58.55, "list"),
+            (66.47, "shutters swing"),
+            (67.71, "shutters close"),
             (124.53, "token"),
             (218.00, "glint"),
             (218.63, "answer"),
             (256.14, "low chime"),
             (259.06, "high chime"),
             (262.50, "halves join"),
+            (264.30, "breath"),
             (276.10, "signature"),
         ]
         # Both brass notes must survive the downmix at the reveal.

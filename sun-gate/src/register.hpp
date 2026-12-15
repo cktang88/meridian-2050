@@ -431,8 +431,8 @@ void insert(int mark, float u) {
         wide = 54 - 8 * a + 5 * b;
     } else {
         float a = ramp((u - 2.13f) / 1.39f);
-        target = glm::mix(V(2.72, -.39, 0), V(-1.52, .12, 0), a);
-        look = V(3.14f - 11.76f * a, -6.f - 6.f * a, 23.64f + 19.63f * a);
+        target = glm::mix(V(2.72, -.39, 0), V(-3.87, -2.08, 0), a);
+        look = V(3.14f - 8.77f * a, -6.f - 5.f * a, 23.64f + 11.45f * a);
         wide = 50.f - .8f * a;
     }
     camera(target + look, target, wide, 32, 54, 90, {-1, -1, -1});
@@ -453,8 +453,12 @@ void insert(int mark, float u) {
         inkstand();
     }
     token(mark, u);
-    if (end)
+    if (end) {
         sign(u);
+        Scope last({-11.43, -5.39, table + .096f}, 0, 2.83);
+        rotate(.16, Z);
+        tally::half(false, true);
+    }
     ::t = clockTime;
 }
 } // namespace ledger

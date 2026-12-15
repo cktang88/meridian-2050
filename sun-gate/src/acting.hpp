@@ -41,6 +41,18 @@ Section cut(float y, bool child) {
 }
 struct Sculpt {
     bool child;
+    bool vale = false;
+    float recognition = 0;
+    // The young captain has his daughter's eyes, with a fuller jaw and
+    // broad, uncreased cheek planes beneath them.
+    Section profile(float y) const {
+        auto q = cut(y, child);
+        if (vale) {
+            q.side += .0104f * bell((y + .096f) / .036f) + .0046f * bell((y + .024f) / .034f);
+            q.front += .008f * bell((y + .105f) / .023f) + .004f * bell((y - .013f) / .016f);
+        }
+        return q;
+    }
     float delight, fear, call, cry, relief, u, v, blink, joy, worry, jaw, height;
     Sculpt(bool c, float a, float b, float o, float d, float e, float h, float j, float k)
         : child(c), delight(a), fear(b), call(o), cry(d), relief(e), u(h), v(j), blink(k) {
@@ -68,6 +80,10 @@ struct Sculpt {
                      (child ? .67f : 1.f);
         float cheek = (.007f + .0039f * joy + .004f * child) * m -
                       .0032f * bell((y + .061f) / .017f) * bell((a - .047f) / .016f) * (1 - child);
+        if (vale) {
+            cheek = .0091f * m + .0046f * bell((y + .054f) / .026f) * bell((a - .048f) / .026f);
+            nose *= 1.1f;
+        }
         float socket = -.0085f * bell(y / .0118f) * bell(d / .021f) +
                        .0031f * bell((y - browY) / .0088f) * bell(d / .022f);
         float upper = .0016f * bell((a - .0049f) / .0025f) * bell((y + .057f) / .008f);
@@ -82,7 +98,7 @@ struct Sculpt {
     }
     V pt(float z, float y, float h = 0) const {
         float y0 = baseY(y);
-        auto q = cut(y0, child);
+        auto q = profile(y0);
         return {front(q, z / q.side) + sculpt(y0, z) + h, y, z};
     }
     void head() const {
@@ -90,7 +106,7 @@ struct Sculpt {
         V row[ny + 1][nx + 1], normal[ny + 1][nx + 1];
         for (int i = 0; i <= ny; i++) {
             float y = i < 79 ? -.134f + .18f * i / 79.f : .046f + .089f * (i - 79) / (ny - 79);
-            auto q = cut(y, child);
+            auto q = profile(y);
             for (int k = 0; k <= nx; k++) {
                 float a = k <= 94 ? -PI * .5f + PI * k / 94 : PI * .5f + PI * (k - 94) / (nx - 94);
                 float s = sin(a), c = cos(a), z = q.side * s;
@@ -128,6 +144,8 @@ struct Sculpt {
         float gx = .0048f * u * side - .00035f, gy = .0037f * v;
         float gape =
             (1 - blink) * max(.04f, 1 + .22f * fear + .13f * call - .24f * joy - .56f * cry - .12f * relief);
+        if (vale)
+            gape *= .91f + .62f * recognition;
         auto lash = [&](float x, bool upper) {
             float q = max(0.f, 1 - x * x);
             return -.001f + .0017f * x + .00155f * joy * q + .18f * gy * q - .0032f * blink * q +
@@ -190,10 +208,14 @@ struct Sculpt {
                     .00225f * (1 - .44f * x) * (child ? .73f : 1.f) * (.28f + .72f * sqrt(1 - x * x));
                 float y = .016f + .0058f * (1 - x * x) + .0021f * x + .009f * worry * (.48f - .95f * x) +
                           .003f * delight - .0025f * cry + .0005f * side;
+                if (vale) {
+                    y += -.0032f + .0027f * x + .008f * recognition * (1.f - x * .61f);
+                    width *= 1.47f;
+                }
                 return pt(side * (.035f + .0224f * x), y + edge * width, .00114f);
             };
             quad(brow(a, -1), brow(a, 1), brow(b, 1), brow(b, -1), INK);
-            if (i >= 26) {
+            if (i >= 26 && !vale) {
                 V p = make(a, true, 0);
                 cone(p, p + V(.00195f, .00165f, .0026f * side), .00051f, 0, INK, 4);
             }
@@ -215,6 +237,8 @@ struct Sculpt {
     }
     void lips() const {
         float half = (.024f + .0037f * joy - .001f * call) * (child ? .89f : 1.f);
+        if (vale)
+            half *= 1.14f;
         auto rim = [&](float x, int level) {
             float q = max(0.f, 1 - x * x), m = sqrt(q) * (child ? .73f : 1.f);
             float y = yPos(-.072f) + (.0058f * joy - .0052f * cry - .0025f * fear - .00065f * call) * sq(x) +
@@ -242,6 +266,8 @@ struct Sculpt {
                           : j == 2 || j == 3                               ? INK
                           : child                                          ? (j == 4 ? WOOD : SKIN)
                                                                            : WINE;
+                if (vale && (j < 2 || j >= 4))
+                    ink = j < 2 ? WOOD : SKIN;
                 quad(rim(a, j), rim(a, j + 1), rim(b, j + 1), rim(b, j), ink);
             }
         }
@@ -331,6 +357,36 @@ struct Sculpt {
                                  side * (.086f + .007f * sin(TAU * a)));
                     },
                     .008f, .99f, INK);
+            if (!child) {
+                // Catch the light in slender silver strands emerging below
+                // the comb, continuing into the dark curl at each temple.
+                for (int k = 0; k < 5; ++k) {
+                    lock(
+                        [&](float a) {
+                            float u = .137f + .019f * k + a * (.37f + .009f * k);
+                            float f = .018f + .036f * k, theta = 2.77f * u;
+                            float z = .087f * sin(theta) * sqrt(1 - .59f * sq(f));
+                            return V(.106f * sqrt(1 - .95f * f * f) * cos(theta) - .02f - .044f * u +
+                                         .0083f * cos(theta),
+                                     .058f + .073f * f - .09f * u + .028f * sin(u * 5.7f + f * .7f) +
+                                         .078f * u * u * u - .0082f,
+                                     side * (z + .017f * sin(u * 2.9f) + .0028f * cos(u * 17 + f * 5) +
+                                             (.010f + .0061f * ease(a * 5.f)) * sin(theta)));
+                        },
+                        k == 1 ? .0032f : .0019f, .95f,
+                        k == 1  ? WHITE
+                        : k % 2 ? LINEN
+                                : GREY);
+                }
+                for (int i = 0; i < 3; ++i)
+                    lock(
+                        [&](float a) {
+                            return V(.049f - .025f * a + .005f * cos(2 * TAU * a) - .002f * i,
+                                     .058f - (.089f + .006f * i) * a,
+                                     side * (.0915f + .0058f * sin(2 * TAU * a) + .0014f * i));
+                        },
+                        .00235f, .99f, i == 1 ? WHITE : LINEN);
+            }
             if (child) {
                 V a(-.138, .058, .047 * side), b(-.174, -.013, .051 * side),
                     c(-.195 + .019 * sin(5 * t + side), -.081, .069 * side);

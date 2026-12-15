@@ -31,10 +31,29 @@ def verify(file,seconds):
         '-show_entries','stream=nb_frames,width,height,r_frame_rate','-of','json',file]))['streams'][0]
     assert int(meta["nb_frames"])==24*seconds and meta["r_frame_rate"]=="24/1" and meta["width"]==1600 and meta["height"]==800, (file,meta)
 
+def caption_key(start, duration, script):
+    """Hash the styles and only dialogue events that intersect this reel."""
+    def seconds(stamp):
+        h, m, s = stamp.split(':')
+        return int(h)*3600 + int(m)*60 + float(s)
+
+    selected = []
+    for line in script.splitlines(keepends=True):
+        if line.startswith("Dialogue:"):
+            a, b = line.split(",", 3)[1:3]
+            if seconds(b) <= start or seconds(a) >= start + duration:
+                continue
+        selected.append(line)
+    return "".join(selected).encode()
+
+def tag_for(file, start, duration, script):
+    return hashlib.sha256(caption_key(start, duration, script) +
+        f'{file.stat().st_mtime_ns}:{start}:edition4'.encode()).hexdigest()
+
 def encode(start,number,duration):
     file=work/f'r{number}.mp4'
     verify(file,duration)
-    tag=hashlib.sha256(Path("type/story.ass").read_bytes()+f'{file.stat().st_mtime_ns}:{start}:edition3'.encode()).hexdigest()
+    tag=tag_for(file, start, duration, Path("type/story.ass").read_text())
     label=work/f'label{number}'
     high=work/f'hq{number}.mp4'
     small=work/f'web{number}.mp4'

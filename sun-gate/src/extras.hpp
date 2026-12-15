@@ -426,6 +426,8 @@ void person(Resident actor, V pos, float yaw, float height, float phase = 0, flo
             nod = young ? .186f + .134f * reprise - .22f * hurry - .13f * cuddle
                         : -.17f + .13f * hurry - .30f * cuddle;
             nod += .023f * wave;
+            if (young && t > 183.63f && t < 185.76f)
+                nod -= .69f * ramp((t - 183.74f) / .49f) * (1 - ramp((t - 185.15f) / .54f));
         }
         face(actor, full, glance, nod + .42f * lean);
     }
@@ -483,8 +485,10 @@ void person(Resident actor, V pos, float yaw, float height, float phase = 0, flo
             reprise >= 0 ? (holding && s > 0) : ((mom && s < 0 && t < 9.5f) || (young && s > 0 && t >= 9.5f));
         if (showFruit) {
             Scope fruitFrame(hand + Y * (.081f / height), -yaw, 1 / height);
-            if (heldProp) heldProp();
-            else fruit(V(0));
+            if (heldProp)
+                heldProp();
+            else
+                fruit(V(0));
         }
         bool cupped = showFruit || (young && s < 0 && (holding || (reprise < 0 && t >= 9.3f))) ||
                       (reprise >= 0 && reprise > .65f && cuddle < .15f);

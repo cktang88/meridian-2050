@@ -24,15 +24,15 @@ The [screening book](https://cktang88.github.io/meridian-2050/sun-gate/boards.ht
 |---|---|
 | 0–24 | Traverse the river, climb the gate and cut down to the equally orderly ruled lines of an old register. |
 | 24–52 | Let a clerk cross the lens. Film the handoff at child height. Move from the girl's hand to a rearing horse and a colossal hand above the waterfront. Pull focus across the shoulder to the sea. |
-| 52–76 | Close to the waterline, let the deck rise. Use its roll to unbalance the next view of the book. The hand of the clock has moved much less at sea. |
+| 52–76 | Close to the waterline, let the deck rise. Use its roll to unbalance the next view of the book. The man lifts his half. His view of the children closes behind shutters, a smaller version of the gate to come. |
 | 76–113 | Move with the girl, then let her fall behind. Instead of following the people through the arch, keep the camera on the paving with the fallen fruit. Refocus through the doors until the mother is hidden. |
 | 113–132 | Reverse on the same call. Leave space in front of the girl's face. She turns her back to the gate. |
 | 132–150 | Travel down one line of curved boards and another of round shields. Cross the ground between two massed armies in a hard cut. Show the fleet from inside the British ranks before revealing fifteen blocks of red. |
 | 150–175 | Follow the shock from metal to flesh to stone. Get high enough to remember the first gap in the front. Let the other figures move around it. |
 | 175–197 | Keep the first pair's feet in view. Move in for contact, turn with the shoulder that takes the fall, then hold a midnight print and move into the fallen man's point of view. |
-| 197–229 | Alternate pressure and release. Catch the child in the overhead view before the officer sees her. Give each half of the tally its own view and answer the matched numbers with an open hand. |
-| 229–253 | Return to the ground alongside the men who are left. Stand inside the arch when the light comes in, then walk with the girl. The arch holds the embrace in a small pool of space. |
-| 253–288 | Kneel with the officer. Use a close insert for the brass, follow his eye line up to Anne and widen on the hug. A final page and a pen stroke precede the harbour view. |
+| 197–229 | Cut to the girl looking down at the brass. Hold her place in the overhead, travel around the shield with her and keep all three in frame when the officer stops. Give each half of the tally its own view and answer the matched numbers with an open hand. |
+| 229–253 | Return to the ground alongside the men who are left. Follow a thin chain to number 28. Stand inside the arch when the light comes in, then walk with the girl. The arch holds the embrace in a small pool of space. |
+| 253–288 | Kneel with the officer. Use a close insert for the brass, follow his eye line up to Anne and widen on the hug. On the page, move past the two halves of 27 to the single half of 28. Leave its owner with the last line over the harbour. |
 
 ### Optical choices
 

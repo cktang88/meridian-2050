@@ -28,3 +28,10 @@ One reader should start from the family and the vendor's counter. The other shou
 ## Final reader
 
 Use a [fresh reviewer](jury.md) who has seen neither outline nor drafts. Commit to standards before seeing footage. Judge story and visuals independently and cite picture time for every consequential objection. Keep the original findings through subsequent rounds.
+
+## Second screening assignments
+
+- Reverse the view from Vale’s deck into a second family’s window. Let small hands answer the gesture before shutters close. Match the clamp of the two shutters to the two leaves of the city gate.
+- Rehearse [the stumble](stumble.md) and [the age reversal](age.md). Hold the girl's place during the cut from a kneeling man to a standing man. Travel with her when she walks around his near side. In the return to the deck officer, carry one half of the tally in the same glove across three camera positions.
+- Go back to the fallen man on the street. Show his half in a single short insert, holding focus on its number. The other audience for this book is the family named below Anne Vale. End on their share of the homecoming.
+- Keep the [original report](../JURY.md) intact. Give the reader the complete new film and an unchanged standard. Do not describe the revision to the reader.

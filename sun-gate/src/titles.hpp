@@ -441,13 +441,13 @@ inline void seal(Byte *rgb, int w, int h, const Cast &c, float a) {
 
 inline void draw(unsigned char *rgb, int w, int h, float t) {
     using namespace press;
-    if ((t < 6 || t > 11) && (t < 50.5f || t > 55.5f) && t < 236)
+    if ((t < 6 || t > 11) && (t < 44.27f || t > 49.27f) && t < 236)
         return;
     static thread_local Cast type(w);
     if (type.width != w)
         type = Cast(w);
     if (t < 236)
-        caption(rgb, w, h, type, t > 50, t - (t > 50 ? 50.5f : 6.f));
+        caption(rgb, w, h, type, t > 44, t - (t > 44 ? 44.27f : 6.f));
     else
         seal(rgb, w, h, type, t - 236);
 }

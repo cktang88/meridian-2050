@@ -41,7 +41,7 @@ footer{margin-top:4rem}p{margin:.5em 0;max-width:62ch}
 </style>
 <header><a href="./">← Return to the film</a><h1>The Sun Gate</h1>
 <p>Director’s cut &emsp; 4 min 48 sec &emsp; ''' + str(len(shots)) + ''' shots. Select any frame to watch from that cut.</p></header><main>''']
-    markers={0:'city',64:'fleet',88:'scarlet',178.78:'battle'}
+    markers={0:'city',69.21:'fleet',88:'scarlet',178.78:'battle'}
     source = os.environ.get("PICTURE", str(root/"the-sun-gate.mp4"))
     # Keep partial sums below the expression parser's recursion limit.
     terms = [f"eq(n,{round(24 * still)})" for _, still, *_ in shots]

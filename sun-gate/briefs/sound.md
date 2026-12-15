@@ -20,4 +20,8 @@ Add six scenes to the four-minute performance using the [source and screen times
 
 Give the mother’s half of token 27 a D5 ring from the left and the father’s half an A5 from the right. Drop the battle down to a heartbeat as the token catches the light at 218 seconds. Follow the pause with metal hitting stone and the slow lowering of the colours. Bring both brass notes to the centre on a single click at **262.5 seconds**, frame 6,300 at 24 fps. Keep the recognition wordless.
 
-The first pass lost a horn tail and the two token sounds were too easy to miss. I eased the transition and raised the chimes. The last pass moved the chimes to the visible hand actions and shortened the pen strokes. Both pitches remain audible in mono. The final master runs **288 seconds**.
+The first pass lost a horn tail and the two token sounds were too easy to miss. I eased the transition and raised the chimes. The next pass moved the chimes to the visible hand actions and shortened the pen strokes. Both pitches remain audible in mono. The final master runs **288 seconds**.
+
+### The unanswered appeal
+
+Treat the shutters as a first, smaller version of the gate closing. Let two hinge creaks move into a wooden clap at 67.71 seconds, followed by a quick rattle. I briefly lowered the storm and drums where they masked the wood. The first offshore shock at 70.25 remains at full level. In the reunion I moved the peak of the mother’s breath to 264.3 seconds, on her answer.

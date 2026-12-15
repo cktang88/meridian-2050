@@ -6,12 +6,8 @@
 namespace quiet {
 using namespace press;
 constexpr V X(1, 0, 0), Y(0, 1, 0), Z(0, 0, 1);
-float beat(float t, float a, float b) {
-    return ramp((t - a) / (b - a));
-}
-float lid(float t, float a) {
-    return beat(t, a - .074f, a) * (1 - beat(t, a + .027f, a + .146f));
-}
+float beat(float t, float a, float b) { return ramp((t - a) / (b - a)); }
+float lid(float t, float a) { return beat(t, a - .074f, a) * (1 - beat(t, a + .027f, a + .146f)); }
 void key(V d) {
     sun = normalize(d);
     lightX = normalize(cross(Y, sun));
@@ -148,14 +144,26 @@ void brass() {
     checkPosition = at(V(0));
     scaleBy({-1, 1, 1});
     Scope turn({.020, 0, 0}, -.19f, .047f);
-    rotate(-.17f, X);
+    rotate(-.26f + .09f * sin(3.6f * t), X);
     tally::half(true);
+    // Thumb and forefinger pinch the lower lip, clear of the numerals.
+    V baseFinger(-.24, -.93, -.16);
+    V tip(-.35, -.48, .167);
+    V joint(-.42, -.739, .228);
+    cone(baseFinger, joint, .172, .159, SKIN, 12);
+    ball(joint, V(.158), SKIN, 10);
+    cone(joint, tip, .155, .139, SKIN, 12);
+    ball(tip, V(.138), SKIN, 10);
+    ball(tip + V(.008, -.023, .12), V(.081, .105, .018), LINEN, 12);
+    rod({-.44, -.91, -.14}, {-.58, -.34, -.095}, .138, SKIN, 11);
+    ball({-.58, -.34, -.095}, V(.138), SKIN, 11);
 }
 void reunion(float at) {
     float approach = beat(at, 219.37f, 221.56f),
           a = beat(at, 219.4f, 220.09f) * (1 - beat(at, 220.86f, 221.67f));
-    float b = beat(at, 221.24, 221.91), turn = beat(at, 224.16, 225);
-    float out = beat(at, 224.14, 225.16), hug = b * (1 - .79f * out);
+    float b = beat(at, 221.43, 222.78), turn = beat(at, 223.87, 225);
+    float out = beat(at, 224.14, 225.16),
+          hug = b * (1 - .79f * out) * (1 - .11f * beat(at, 222.78, 223.24) * (1 - beat(at, 223.35, 223.83)));
     float smile = beat(at, 218.28, 219.31);
     extras::motherEmotion = {
         .37f * smile, .59f * (1 - smile), 0, 0, .57f * smile, 0, -.38f, max(lid(at, 218.73), hug * .94f)};
@@ -186,10 +194,10 @@ void reunion(float at) {
     civ::city(at >= 219.45f && at < 221.34f ? 0 : -1);
     civ::doors(1);
     extras::heldProp = brass;
-    extras::kid(girl, PI - 2.33f * turn, 4.05f * approach, .63f * a, 0, true, .072f, hug);
+    extras::kid(girl, PI - 2.33f * turn, 4.05f * approach, .63f * a, 0, true, .072f - .24f * hug, hug);
     extras::heldProp = nullptr;
     extras::mother(mom, 0, 4.36f * approach, .75f * a, .89f * beat(at, 218.72, 219.88) * (1 - out),
-                   .14f - .05f * approach, hug);
+                   .14f - .14f * approach + .21f * hug, hug);
 }
 void cut(float at) {
     float saved = ::t;

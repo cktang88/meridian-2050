@@ -21,8 +21,11 @@ Dialogue: 0,0:00:18.00,0:00:23.00,Memory,,0,0,0,,{\fad(185,220)\an7\pos(0,0)\bor
 Dialogue: 1,0:00:18.00,0:00:23.00,Shade,,0,0,0,,{\fad(185,220)\blur9}She was three when the English ships left her here.
 Dialogue: 2,0:00:18.00,0:00:23.00,Memory,,0,0,0,,{\fad(185,220)\blur0.63}She was three when the English ships left her here.
 Dialogue: 0,0:00:32.00,0:00:36.00,Memory,,0,0,0,,{\fad(185,220)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
-Dialogue: 1,0:00:32.00,0:00:36.00,Shade,,0,0,0,,{\fad(185,220)\blur9}They were to come back for the children at dawn.
-Dialogue: 2,0:00:32.00,0:00:36.00,Memory,,0,0,0,,{\fad(185,220)\blur0.63}They were to come back for the children at dawn.
+Dialogue: 1,0:00:32.00,0:00:36.00,Shade,,0,0,0,,{\fad(185,220)\blur9}Mother always saved the heaviest for me.
+Dialogue: 2,0:00:32.00,0:00:36.00,Memory,,0,0,0,,{\fad(185,220)\blur0.63}Mother always saved the heaviest for me.
+Dialogue: 0,0:00:48.10,0:00:51.85,Memory,,0,0,0,,{\fad(185,220)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:00:48.10,0:00:51.85,Shade,,0,0,0,,{\fad(185,220)\blur9}The ships were due back at dawn.
+Dialogue: 2,0:00:48.10,0:00:51.85,Memory,,0,0,0,,{\fad(185,220)\blur0.63}The ships were due back at dawn.
 Dialogue: 0,0:00:59.50,0:01:03.80,Memory,,0,0,0,,{\fad(185,220)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
 Dialogue: 1,0:00:59.50,0:01:03.80,Shade,,0,0,0,,{\fad(185,220)\blur9}On board, it was the next morning.
 Dialogue: 2,0:00:59.50,0:01:03.80,Memory,,0,0,0,,{\fad(185,220)\blur0.63}On board, it was the next morning.
@@ -41,9 +44,12 @@ Dialogue: 2,0:02:02.50,0:02:07.00,Memory,,0,0,0,,{\fad(185,220)\blur0.63}Mother 
 Dialogue: 0,0:03:36.00,0:03:40.00,Memory,,0,0,0,,{\fad(185,220)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
 Dialogue: 1,0:03:36.00,0:03:40.00,Shade,,0,0,0,,{\fad(185,220)\blur9}He called me Anne.
 Dialogue: 2,0:03:36.00,0:03:40.00,Memory,,0,0,0,,{\fad(185,220)\blur0.63}He called me Anne.
-Dialogue: 0,0:04:23.60,0:04:27.70,Memory,,0,0,0,,{\fad(185,220)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
-Dialogue: 1,0:04:23.60,0:04:27.70,Shade,,0,0,0,,{\fad(185,220)\blur9}Behind me, Mother answered.
-Dialogue: 2,0:04:23.60,0:04:27.70,Memory,,0,0,0,,{\fad(185,220)\blur0.63}Behind me, Mother answered.
+Dialogue: 0,0:04:23.20,0:04:27.30,Memory,,0,0,0,,{\fad(185,220)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:04:23.20,0:04:27.30,Shade,,0,0,0,,{\fad(185,220)\blur9}Behind me, Mother answered.
+Dialogue: 2,0:04:23.20,0:04:27.30,Memory,,0,0,0,,{\fad(185,220)\blur0.63}Behind me, Mother answered.
 Dialogue: 0,0:04:29.50,0:04:34.50,Memory,,0,0,0,,{\fad(185,220)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
 Dialogue: 1,0:04:29.50,0:04:34.50,Shade,,0,0,0,,{\fad(185,220)\blur9}My grandfather was younger than Mother.
 Dialogue: 2,0:04:29.50,0:04:34.50,Memory,,0,0,0,,{\fad(185,220)\blur0.63}My grandfather was younger than Mother.
+Dialogue: 0,0:04:40.08,0:04:43.91,Memory,,0,0,0,,{\fad(185,220)\an7\pos(0,0)\bord0\shad0\1c&H140E0B&\1a&H64&\blur62\p1}m -240 680 l 1840 680 1840 1050 -240 1050
+Dialogue: 1,0:04:40.08,0:04:43.91,Shade,,0,0,0,,{\fad(185,220)\blur9}All we could bring James Reed was his father’s half.
+Dialogue: 2,0:04:40.08,0:04:43.91,Memory,,0,0,0,,{\fad(185,220)\blur0.63}All we could bring James Reed was his father’s half.

@@ -269,7 +269,8 @@ def breakfast(t):
     strings(t + 11.98, 1.91, B, 0.318, 0.58, 3400)
     strings(t + 14.01, 1.93, C, 0.28, 0.47, 3290)
     choir(t + 10.16, 3.66, [50, 57, 62], 0.116)
-    breath(t + 11.61, 0.594, 0.113, -0.18)
+    # The mother’s intake of breath peaks at screen time 264.30 s.
+    breath(t + 10.872, 0.594, 0.174, -0.18)
     harp(t + 13.92, [48, 55, 60, 64, 67], 0.166, 0.165)
     # The stall returns during the original 225–232 passage.
     people(t + 15.56, 7.78, 0.107)
@@ -335,6 +336,51 @@ def decay(y):
     return wet
 
 
+def balcony(out):
+    """Two wooden shutters come together. The later bronze doors echo this gesture."""
+    # Work in short handles to preserve every other note and reflection.
+    begin = 64
+    set_duration(6)
+    # A wordless effort on the deck, then the two hinges in the apartment.
+    breath(0.49, 0.482, 0.211, -0.09)
+    cloth(0.213, 0.493, 0.108, -0.22)
+    swing, shut = 2.47, 3.71
+    for side, pitch in [(-1, 0.932), (1, 1.073)]:
+        pan = side * 0.55
+        t = swing + (0.046 if side > 0 else 0)
+        hit("wood", t, 0.141, pan, pitch * 1.29, 0.197, foley, hi=3400)
+        creak(t + 0.007, (shut - t) * 0.955, 0.405, pan)
+        # Squeals break into a few dry, irregular ticks as the leaves gather pace.
+        d = shut - t
+        x = clock(d)
+        bend = curve(x / d, 0, 0.83, 0.27, 1.17, 0.63, 1.32, 0.81, 1.38, 1, 0.92)
+        phase = np.cumsum(2 * pi * 654 * pitch * bend * (1 + 0.056 * noise(d, 29, 283))) / sr
+        y = sin(phase) + 0.23 * sin(2.13 * phase) + 0.25 * noise(d, 777, 2660)
+        y *= curve(x / d, 0, 0, 0.16, 0.7, 0.33, 0.16, 0.71, 0.57, 0.81, 0.84, 1, 0)
+        y *= 0.58 + 0.28 * sin(phase / 19) + 0.14 * sin(phase / 77)
+        lay(foley, t, y, 0.219, pan)
+        for dt in [0.102, 0.287, 0.561, 0.619, 0.908]:
+            hit("crack", t + dt * pitch, 0.024, pan, 0.52 * pitch, 0.07, foley, hi=4240)
+        cloth(t + 0.49, 0.664, 0.148, pan * 0.49)
+        # Low plank modes at the centre, with the catches vibrating on either side.
+        t = shut + (0.012 if side > 0 else 0)
+        hit("wood", t, 0.297, pan * 0.26, 0.68 * pitch, 0.342, foley, hi=3230)
+        hit("crack", t, 0.121, pan * 0.26, 0.52 * pitch, 0.237, foley, hi=5310)
+        x = clock(0.37)
+        y = noise(0.37, 129, 1490) * np.exp(-x * 48)
+        for freq, level, decay_rate in [(141, 1, 20), (269, 0.68, 34), (553, 0.57, 46)]:
+            y += level * sin(2 * pi * freq * pitch * x) * np.exp(-x * decay_rate)
+        lay(foley, t, y, 0.41, pan * 0.35)
+        for dt, amount in [(0.031, 0.075), (0.087, 0.053), (0.144, 0.021), (0.24, 0.011)]:
+            hit("lid", t + dt * pitch, amount * 1.3, pan, 0.661 * pitch, 0.145, foley, hi=6710)
+            hit("wood", t + dt * pitch + 0.017, amount, pan, 1.33 * pitch, 0.09, foley)
+    spot = bus_mix(foley + world, [0, 1, 5.37, 1, 5.94, 0], 74, 0.39, 0.28)
+    # Let the hinge and latch read through the offbeat drums.
+    bed = out[samples(begin) : samples(begin + 6)]
+    bed *= curve(clock(6), 0, 1, 2.1, 1, swing, 0.79, shut, 0.74, 4.08, 0.81, 4.5, 1, 6, 1)[:, None]
+    bed += 0.212 * spot
+
+
 def assemble(source, dest):
     rate, pcm = wavfile.read(source)
     if rate != sr or pcm.shape != (samples(240), 2) or pcm.dtype != np.int16:
@@ -394,6 +440,7 @@ def assemble(source, dest):
             y * [0.177, 0.181, 0.18, 0.185, 0.185, 0.172][idx]
         )
         offset += d
+    balcony(out)
     # Protect headroom where the two overlapping room returns meet.
     peak = ndimage.maximum_filter1d(np.max(np.abs(out), axis=1), samples(0.061))
     limiter = ndimage.uniform_filter1d(np.minimum(0.766 / (peak + 1e-6), 1), samples(0.047))

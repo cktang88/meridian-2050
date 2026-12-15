@@ -1,6 +1,6 @@
 # The Sun Gate
 
-**[Watch the director’s cut](https://cktang88.github.io/meridian-2050/sun-gate/) · [Browse the 103 shots](https://cktang88.github.io/meridian-2050/sun-gate/boards.html) · [Download the compact MP4](https://cktang88.github.io/meridian-2050/sun-gate/the-sun-gate.mp4?v=288)**
+**[Watch the director’s cut](https://cktang88.github.io/meridian-2050/sun-gate/) · [Browse the 107 shots](https://cktang88.github.io/meridian-2050/sun-gate/boards.html) · [Download the compact MP4](https://cktang88.github.io/meridian-2050/sun-gate/the-sun-gate.mp4?v=288)**
 
 [![A bronze crested guardian in front of an engraved sun](../public/sun-gate/poster.jpg)](https://cktang88.github.io/meridian-2050/sun-gate/)
 
@@ -53,7 +53,7 @@ PICTURE="$BUILD/The-Sun-Gate.mp4" python3 -B storyboard.py
 python3 -B check.py
 ```
 
-Use `./render.sh plan` to see all 77 reel boundaries in edit order. The base action lasts 240 seconds. Six new sequences totalling 48 seconds occupy independent sections above ID 300. [finish.py](finish.py) places those scenes on the film clock, adds the eleven story lines, muxes sound and creates both editions. Changing the length of a reel requires the matching source and audio changes.
+Use `./render.sh plan` to see all 77 reel boundaries in edit order. The base action lasts 240 seconds. Six new sequences totalling 48 seconds occupy independent sections above ID 300. [finish.py](finish.py) places those scenes on the film clock, adds the thirteen story lines, muxes sound and creates both editions. Changing the length of a reel requires the matching source and audio changes.
 
 To revise a shot, run `./render.sh compile` followed by `./render.sh reels 195 198` and `./render.sh mux`. The last step reuses the two encodes of every unchanged reel. To inspect a full-resolution still from the register sequence, run `"$BUILD/film" 1600 319.5 > "$BUILD/page.ppm"`. The separate [cover](src/cover.cpp) uses the same compiler flags.
 
@@ -62,6 +62,10 @@ g++ -std=c++20 -O1 -I"$BUILD/usr/include" src/set.cpp -o "$BUILD/set"
 "$BUILD/set" asteria | python3 export.py ../public/sun-gate/asteria.glb
 "$BUILD/set" cast | python3 export.py ../public/sun-gate/cast.glb
 ```
+
+### Browser verification
+
+For a local playback test, install Python Playwright and a Chromium build with H.264 decoding. Run `python3 -B check_browser.py --download` from this folder. Use `--chromium /path/to/chromium` if the binary is outside your search path. It serves the release over a temporary loopback address and tests autoplay restrictions, chapter jumps, captions, full screen, replay, missing segments, download cancellation and byte equality. Leave off `--download` for a lighter run.
 
 ## Credits
 
