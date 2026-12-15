@@ -111,10 +111,15 @@ footer small{font-size:10px}
  .meta .location{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.new-film{display:flex;align-items:center;justify-content:center;gap:1.5em;padding:.9em 1em;text-align:center;border-bottom:1px solid var(--line);background:#281e18;color:var(--gold);font:var(--label);letter-spacing:.11em;text-transform:uppercase}
+.new-film strong{font:500 clamp(17px,1.5vw,23px) Cinzel,Georgia,serif;color:var(--cream);letter-spacing:.04em}
+@media(max-width:480px){.new-film{gap:.7em;font-size:10px}.new-film strong{font-size:15px}}
+body:has(.screen.playing) .new-film{display:none}
 </style>
 <noscript><style>.screen:not(.playing){aspect-ratio:2}.cover,.marks{display:none}</style></noscript>
 </head>
 <body>
+<a href="triumph/" class="new-film"><span>New film</span><strong>The Triumph ↗</strong><span>4:44</span></a>
 <header class="screen" id="screen">
 <video id="film" controls playsinline preload="none" poster="poster.jpg?v=288" aria-label="The Sun Gate, director’s cut">
 <source src="the-sun-gate.mp4?v=288" type="video/mp4">
