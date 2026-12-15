@@ -7,7 +7,7 @@ GLB via [three.js r180](https://github.com/mrdoob/three.js/tree/r180/examples/mo
 The scene transforms and shades the mesh and samples it for animated particles.
 
 [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) via [Bassem Chagra's rocketbox-threejs v0.1.3](https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.1.3).
-The meshes are relit, animated and projected for train-window silhouettes.
+The high-resolution character assets are relit and animated with new materials and adaptive mesh subdivision. Simplified posed meshes populate the train and the upper floors.
 Manrope by the Manrope Project Authors (SIL OFL 1.1). The production build includes licenses in people/.
 
 ## MIT License

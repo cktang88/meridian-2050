@@ -1,0 +1,62 @@
+[
+  {
+    "shot": "exchange",
+    "render": {
+      "dark": 0.1602,
+      "hot": 0.0002,
+      "mean": 0.217,
+      "localContrast": 0.0221
+    },
+    "target": {
+      "dark": 0.0707,
+      "hot": 0.0018,
+      "mean": 0.314,
+      "localContrast": 0.047
+    }
+  },
+  {
+    "shot": "yiu",
+    "render": {
+      "dark": 0.1979,
+      "hot": 0.0012,
+      "mean": 0.2054,
+      "localContrast": 0.0218
+    },
+    "target": {
+      "dark": 0.0919,
+      "hot": 0.0014,
+      "mean": 0.2369,
+      "localContrast": 0.0493
+    }
+  },
+  {
+    "shot": "clinic",
+    "render": {
+      "dark": 0.1408,
+      "hot": 0.0015,
+      "mean": 0.2243,
+      "localContrast": 0.0197
+    },
+    "target": {
+      "dark": 0.0649,
+      "hot": 0.0033,
+      "mean": 0.319,
+      "localContrast": 0.0404
+    }
+  },
+  {
+    "shot": "grocer",
+    "render": {
+      "dark": 0.0655,
+      "hot": 0.0023,
+      "mean": 0.3002,
+      "localContrast": 0.0226
+    },
+    "target": {
+      "dark": 0.0569,
+      "hot": 0.0018,
+      "mean": 0.3626,
+      "localContrast": 0.0545
+    }
+  }
+]
