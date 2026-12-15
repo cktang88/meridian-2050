@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060f13">
+<link rel="icon" type="image/svg+xml" href="./mark.svg">
+<title>Meridian / 2050</title>
+<link rel="stylesheet" href="./src/style.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js",
+  "three/tsl":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.tsl.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+  "rocketbox-threejs":"https://cdn.jsdelivr.net/npm/rocketbox-threejs@0.1.3/dist/index.js"
+}}
+</script>
+</head>
+<body>
+<canvas id="view" aria-label="Rainy transit plaza in the year 2050. Drag to look around."></canvas>
+<div id="shade"></div>
+<header>
+  <div class="brand"><img src="./mark.svg" alt="" width="36">MERIDIAN <span>2050</span></div>
+  <div class="tools">
+    <time>23:47:00</time>
+    <button class="circle" id="audio" aria-label="Enable sound" title="Enable sound" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M3 10v4m4.5-7v10M12 3v18m4.5-13v8M21 10v4"/><path class="slash" d="M3 3l18 18"/></svg>
+    </button>
+    <button class="circle" id="full" title="Fullscreen" aria-label="Fullscreen">
+      <svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg>
+    </button>
+  </div>
+</header>
+<button id="tag" hidden>
+  <svg class="wave" viewBox="0 0 32 32"><path d="M2 14v4m4-9v14m4-10v6m4-15v24m4-21v18m4-13v8m4-11v14m4-9v4"/></svg>
+  <span><strong>Civic AI</strong><small>CONNECTED</small></span>
+  <svg class="leader" viewBox="0 0 88 38"><path d="M0 1h52l33 33"/><circle cx="85" cy="34" r="2.4"/></svg>
+</button>
+<div id="load" role="status">Loading Relay Plaza</div>
+<footer>
+  <div class="location">
+    <div class="above"><span class="index">01</span><b></b>03</div>
+    <div class="place">
+      <h1>Relay Plaza</h1>
+      <button class="circle nav" id="prev" aria-label="Previous viewpoint" title="Previous viewpoint (←)"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+      <button class="circle nav" id="next" aria-label="Next viewpoint" title="Next viewpoint (→)"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+    </div>
+  </div>
+  <nav aria-label="Reality layer">
+    <button aria-pressed="false" title="Physical (1)"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.1"/></svg>Physical</button>
+    <button aria-pressed="true" title="Augmented (2)"><svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Augmented</button>
+    <button aria-pressed="false" title="Virtual (3)"><svg viewBox="0 0 24 24"><path d="M3 6q9-1 18 0l1 10q0 3-5 2l-4-3h-2l-4 3q-5 1-5-2z"/><path d="M6 10h3m6 0h3"/></svg>Virtual</button>
+  </nav>
+  <button id="notes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.6"/></svg>Field notes</button>
+</footer>
+<dialog id="journal">
+ <div class="top"><small>MERIDIAN &nbsp; / &nbsp; 2050</small><button class="circle" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+ <h2></h2><p id="story"></p><p id="detail"></p>
+ <button id="act"></button>
+ <div class="hint">Drag to look around · Scroll to zoom<br>← → &nbsp; Viewpoint &nbsp;&nbsp; 1 2 3 &nbsp; Reality layer &nbsp;&nbsp; H &nbsp; Hide UI<br><a href="./NOTICE.md">Credits</a></div>
+</dialog>
+<dialog id="trip">
+ <div class="top"><small>CIVIC AI &nbsp; / &nbsp; WAYFINDING</small><button class="circle" id="dismiss" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+ <h2>North Loop</h2>
+ <p>Rain for another 12 minutes. Both routes reach platform 04 before the next departure.</p>
+ <svg class="map" viewBox="0 0 320 130" aria-label="Walking routes around the call booths"><defs><pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><circle r="1" fill="#49646b" stroke="none"/></pattern></defs><path fill="url(#grid)" stroke="none" d="M0 0H320V130H0Z"/><path d="M53 15h46v53H53zM117 15h73v53h-73zM213 15h27v28h-27zM260 15h46v28h-46z" fill="#60717d33" stroke="#60717d55"/><path stroke="#ffbd69" d="M19 110Q19 4 46 4H195Q201 4 201 11V47Q201 57 222 57H274L298 85"/><path stroke="#98ffe6" d="M19 110C100 58 178 129 298 85"/><circle fill="#98ffe6" cx="19" cy="110" r="5"/><circle cx="298" cy="85" r="6"/></svg>
+ <button class="option" aria-pressed="true">Direct <span>84 m</span></button><button class="option" aria-pressed="false">Sheltered <span>105 m</span></button>
+ <div class="hint">The route adjusts as people cross the plaza.</div>
+</dialog>
+<script type="module" src="./src/main.js"></script>
+</body></html>
