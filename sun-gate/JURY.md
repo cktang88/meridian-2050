@@ -98,3 +98,42 @@ The raised token, the officer’s decision and the lowered flag are legible in s
 4. **01:39–01:43.** Clarify why the fruit slips and how losing it costs the child those last few steps. The cut and the isolated impact sound already call attention to it.
 
 **Decision for this copy.** I would decline it. The image of a kneeling father looking up at the daughter who outgrew him is worth protecting. The film spends too little of its time on the people who have to live with that discovery.
+
+## The Sun Gate · Second screening
+
+**Story passes at 21/25. Visuals pass at 21/25.** Both meet the original threshold exactly. I would argue for this cut in a shorts programme. My strongest reason is the way the film trains us to hope two pieces of metal will meet, then leaves us looking at the half that never will.
+
+### Copy and limits
+
+The second `The-Sun-Gate.mp4` runs 04:48 at 1600 × 800, 24 fps, stereo. Its SHA-256 is `444c034d79c1868f8a94fa4d55750109fde9eb495650d6108979c415e19d76ed`. The assessment above still applies to the first copy.
+
+I reviewed the revised cut chronologically in three deliveries, with the soundtrack and on-screen text. I matched the picture in the 150- and 246-second previews to the next delivery by compressed video hash. I matched decoded audio to within the last second of each preview and checked both joins against the full master. I sampled the whole picture once per second, replayed selected gestures at 4–12 frames per second and checked individual details up to full resolution. The same limits on continuous playback and sound assessment apply. I already knew the first cut’s story. Only the first screening records an unfamiliar viewer’s reading.
+
+### Story · PASS · 21/25
+
+The child risks leaving cover to show the tally. The officer takes her for the child he came back for and stops the fighting. The open gate brings him face to face with the years he missed. Another family will receive only a piece of metal. The stakes, choice and consequence are present in the cut.
+
+| Test | Mark | Evidence |
+| --- | --- | --- |
+| S1 · Dramatic premise | 4 | The names and dates still make the two clocks clear. At 00:33–00:35 “Mother always saved the heaviest for me” identifies the woman and gives the girl a particular memory of being loved. It explains why she is still carrying that cumbersome fruit in flight. |
+| S2 · Agency and character | 4 | At 01:39–01:42 she reaches for her mother, looks back and loses the fruit. At 03:24–03:25 she looks down at what she still has. This second pause leads to her stepping out. At 03:35–03:45 the officer checks the number, looks up and calls a halt. Each acts on a recognisable hope. |
+| S3 · Construction and pace | 4 | At 01:04–01:09 the officer looks up from his tally. An adult draws close around a child and the shutters slam. His expression hardens. The later line about hidden children now confirms a misreading we have witnessed. At 03:17–03:33 the repeated clashes still run long, but each return to the girl shows the distance she has gained. |
+| S4 · Consequence and feeling | 4 | At 03:53–03:55 a chain leads from the fallen man to 28. At 04:19–04:28 Anne notices the other half, steps forward and leans down to the father looking up at her. At 04:39–04:43 the register and last line connect 28 to James Reed. The consequences of the halt and of its coming too late are both clear. The triumphant swell over that last line gives the loss little room. |
+| S5 · Voice and meaning | 5 | The gap between “He called me Anne” at 03:36 and “Behind me, Mother answered” at 04:23 holds the generational mistake in suspension. At 04:29–04:35 the girl offers her young grandfather the fruit her mother saved for her. That small gesture makes the age reversal a change in who gets to look after whom. |
+
+### Visuals · PASS · 21/25
+
+The physical turn is visible before the reaction shots. The child clears the defender, raises her half and holds it in the officer’s sight. He looks down, recognises it and stops. The flag comes down. The brief grip problem below leaves that action legible.
+
+| Test | Mark | Evidence |
+| --- | --- | --- |
+| V1 · Art direction | 5 | The shutters at 01:07 close over children just as the divided sun will close between mother and daughter at 01:47–01:51. The monumental red disc frames their reunion at 04:08–04:09. At 04:39 one whole gold circle and one broken one reduce the entire conflict to the margin of a page. |
+| V2 · Staging and light | 4 | At 03:17–03:19 there is clear ground behind the defender and the yellow dress stands out. At 03:26–03:28 the opening in the ranks makes her path readable from above. The silver streak at Anne’s temple, visible at 00:38 and 04:24, gives the officer’s youthful face a telling counterpart. |
+| V3 · Performance and motion | 4 | The reaching arm, lowering hand and planted feet around 01:40 convey interrupted movement. At 03:35–03:37 the officer blinks, drops his gaze and opens his mouth. At 04:25–04:29 Anne bends first, her father draws his arms in and the girl closes the remaining gap. The massed figures still move stiffly, but the principals now have distinct rhythms. |
+| V4 · Camera and cutting | 4 | At 03:24–03:34 the cut from her downward glance to the overhead, the lateral view of her moving past the defender and the shared frame before the portrait establish how the officer can see her. The break in the score lands as she lifts the tally. At 04:20–04:23 Anne’s hand enters before the insert of the two halves joining. |
+| V5 · Finish across time | 4 | The girl’s thumb braces 27 in the close shots at 03:24 and 03:38. The officer’s half stays visible across 03:42–03:43. For roughly half a second it looks stuck to the outside of his glove. This is a local contact flaw. The number, its owner and the decision remain clear through the cut. The chain, engraving and last register entry make the identity of 28 verifiable. |
+
+### Remaining reservations
+
+- **03:43.** Wrap a fingertip over the rim or press the half against the chest. The angle currently exposes the space where a grip should be.
+- **04:40–04:44.** Let the harbour sound carry the line about James before the final musical flourish. The audience has just been asked to move from the relief of one reunion to the permanence of another family’s loss.
