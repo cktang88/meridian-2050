@@ -27,7 +27,7 @@ function twill(){
   map.generateMipmaps=map.needsUpdate=true
   return map
 }
-const cloth=twill(),detail=new WeakMap()
+const cloth=twill(),detail=new WeakMap(),variants=new WeakMap()
 function surface(original,face,fabric){
   const m=face?new T.MeshSSSNodeMaterial():fabric?new T.MeshPhysicalNodeMaterial():new T.MeshStandardNodeMaterial()
   m.map=original.map;m.color.copy(original.color);m.side=original.side
@@ -100,9 +100,20 @@ export function dressActor(actor,t,camera){
     const lod=distance<(face?2.24:1.38)?2:distance<5.7?1:0
     while(levels.length<=lod){
       const next=subdivide(levels.at(-1))
-      levels.push(next);detail.set(next,data)
+      levels.push(next)
     }
-    mesh.geometry=levels[lod]
-    mesh.morphTargetInfluences?.fill(blink)
+    // Keep each render object's vertex layout and morph texture fixed.
+    // The GLBs and subdivided levels use different attribute formats.
+    let parts=variants.get(mesh)
+    if(!parts){parts=[mesh];variants.set(mesh,parts)}
+    if(!parts[lod]){
+      const part=mesh.clone(false)
+      part.geometry=levels[lod]
+      part.name=mesh.name+'_detail_'+lod
+      mesh.parent.add(part)
+      parts[lod]=part
+    }
+    for(const part of parts)if(part)part.visible=part===parts[lod]
+    parts[lod].morphTargetInfluences?.fill(blink)
   }
 }
