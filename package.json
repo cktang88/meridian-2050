@@ -9,7 +9,11 @@
     "check": "node tools/check.mjs",
     "preview": "vite preview",
     "bake": "node tools/bake.mjs",
-    "review": "node tools/review.mjs"
+    "review": "node tools/review.mjs",
+    "keyboard": "vite keyboard",
+    "build:keyboard": "node keyboard/build.mjs",
+    "check:keyboard": "node keyboard/test.mjs",
+    "export:keyboard": "node keyboard/export.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.2",

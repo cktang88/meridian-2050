@@ -1,3 +1,52 @@
+# MOJO68 Plastic
+
+[**Explore the keyboard**](https://cktang88.github.io/meridian-2050/keyboard/?view=full) · [Sit at the desk](https://cktang88.github.io/meridian-2050/keyboard/?view=desk) · [Match the photo](https://cktang88.github.io/meridian-2050/keyboard/?view=detail)
+
+[![The full 68-key keyboard with smoke-green case, cream and mint caps, and orange controls](keyboard/full.jpg)](https://cktang88.github.io/meridian-2050/keyboard/)
+
+Drag to rotate, scroll or pinch to zoom, and right-drag or drag with two fingers to pan. Click a key or type to press it. Select a view again to reset its camera. Press **Shift + H** to hide or show the controls.
+
+[Download the GLB](https://cktang88.github.io/meridian-2050/keyboard/MOJO68.glb) · [Blender scene](https://cktang88.github.io/meridian-2050/keyboard/MOJO68.blend) · [Offline viewer](https://github.com/cktang88/meridian-2050/raw/refs/heads/gh-pages/keyboard/MOJO68.html) · [Studio render](https://cktang88.github.io/meridian-2050/keyboard/studio.png)
+
+## Photo comparison
+
+| [Original](keyboard.jpg) | [WebGL at 436 × 707](https://cktang88.github.io/meridian-2050/keyboard/?view=detail&clean) |
+| --- | --- |
+| ![The supplied photograph](keyboard.jpg) | ![Rendered detail of the right edge](keyboard/detail.png) |
+
+The detail camera uses the original photo's switch centers and 82.05-pixel pitch. A wider window reveals more of the board to the left. [Additional product photos](keyboard/references/) guide the layout outside the crop. The green object at the lower left is modeled as a palm support for this view. The desk setting is an interpretation.
+
+The browser draws all 68 keycaps as separate meshes with tapered skirts, rounded shoulders and sculpted tops. A transparent print atlas holds the Latin and Chinese legends. The studio shaders approximate the soft reflections in the smoked shell, light between the switches and orange spill onto neighboring keys. Expect subtle differences in the reflections and type contours relative to the photograph.
+
+[![The keyboard on a felt mat with a mouse and coffee](keyboard/desk.jpg)](https://cktang88.github.io/meridian-2050/keyboard/?view=desk)
+
+## Run the keyboard
+
+Use Node 22.12 or later and a browser with WebGL 2.
+
+```sh
+npm ci
+npm run keyboard
+```
+
+To build the browser viewer, run its checks, and produce the editable models, run these commands from the repository root.
+
+```sh
+npm run build:keyboard
+npx playwright install chromium --only-shell
+npm run check:keyboard
+npm run export:keyboard
+blender -b --factory-startup -P keyboard/studio.py -f 1
+```
+
+Set `CHROMIUM` to use an existing Chromium executable. The browser tests exercise the three camera views, key travel, rotation and the self-contained viewer. Captures go to `frames/keyboard/`. The build writes a static website and standalone `MOJO68.html` to `dist/keyboard/`. Build first because this step empties that directory.
+
+The GLB uses a 19.05 mm key pitch, one pivot per key and standard glTF physical materials. It includes the keyboard alone. Lighting depends on the viewer. The optional Blender 4.3 step imports the GLB, adds a Cycles studio, saves a packed `MOJO68.blend` and renders a still. The checks and model export use the committed atlas. To change the legends, edit [print.mjs](keyboard/print.mjs) and run `node keyboard/print.mjs` with Liberation Sans and Noto Sans CJK SC installed.
+
+The tabletop uses [Wood Table 001](https://polyhaven.com/a/wood_table_001) by Dimitrios Savva and Rico Cilliers via Poly Haven (CC0). Product design and additional reference photos by [MelGeek](keyboard/references/). This is an independent reconstruction.
+
+---
+
 # Meridian 2050
 
 | [Explore Relay Plaza](https://cktang88.github.io/meridian-2050/) | [Play Night Walk](https://cktang88.github.io/meridian-2050/night-street/) | [Watch The Sun Gate](https://cktang88.github.io/meridian-2050/sun-gate/) |
