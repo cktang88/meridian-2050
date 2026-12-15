@@ -61,3 +61,4 @@ for area in bpy.context.screen.areas:
         area.spaces.active.shading.color_type = 'TEXTURE'
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(output, 'MOJO68.blend'), compress=True)
+bpy.ops.render.render(write_still=True)

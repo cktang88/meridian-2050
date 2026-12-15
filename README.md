@@ -36,7 +36,7 @@ npm run build:keyboard
 npx playwright install chromium --only-shell
 npm run check:keyboard
 npm run export:keyboard
-blender -b --factory-startup -P keyboard/studio.py -f 1
+blender -b --factory-startup -P keyboard/studio.py
 ```
 
 Set `CHROMIUM` to use an existing Chromium executable. The browser tests exercise the three camera views, key travel, rotation and the self-contained viewer. Captures go to `frames/keyboard/`. The build writes a static website and standalone `MOJO68.html` to `dist/keyboard/`. Build first because this step empties that directory.

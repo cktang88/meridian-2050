@@ -52,7 +52,10 @@ function render() {
     plan.right=span*aspect/2
     plan.left=-plan.right
   } else {
-    span=mode==='desk'?Math.max(1000,2340/aspect):Math.max(885,1680/aspect)
+    // On a phone, frame the keyboard more tightly and let the desk extend
+    // beyond the sides of the screen.
+    const deskWidth=1740+600*T.MathUtils.smoothstep(aspect,.55,1.46)
+    span=mode==='desk'?Math.max(1000,deskWidth/aspect):Math.max(885,1680/aspect)
     lens.aspect=aspect
     lens.fov=T.MathUtils.radToDeg(2*Math.atan(span/(2*(distance*zoom))))
   }
