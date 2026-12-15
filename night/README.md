@@ -2,7 +2,7 @@
 
 A first-person reconstruction of the two night street photographs. The camera starts on the road behind the silver sedan. There is no photographic backdrop. The cars, homes, street furniture, trees, pavement and lighting are generated locally. Both original JPEGs in the parent directory are required during the build and are embedded in the standalone files.
 
-[Graphics checklist](reference/graphics.md) · [Comparison slider](reference/compare.html) · [Ten walking views](review/walk.jpg) · [Wide render](review/wide.jpg) · [Tight render](review/tight.jpg) · [Material study and sources](reference/materials.md)
+[Skills, prompts and production workflow](workflow/README.md) · [Graphics checklist](reference/graphics.md) · [Comparison slider](reference/compare.html) · [Ten walking views](review/walk.jpg) · [Wide render](review/wide.jpg) · [Tight render](review/tight.jpg) · [Material study and sources](reference/materials.md)
 
 ## Explore
 
