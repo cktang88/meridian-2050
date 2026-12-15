@@ -1,9 +1,11 @@
-import {inventory,vending} from './stalls.js'
+import {mapped,finishMap,unpackNormal} from './finishes.js'
+import {shopfront} from './arcade.js'
+import {vending} from './stalls.js'
 import {kitchen} from './kitchen.js'
 import * as T from 'three/webgpu'
 import {builder,mesh,group,glow} from './build.js'
 import {clock,stream,grain} from './optics.js'
-import {vec2,vec3,sin,uv,smoothstep,positionWorld,normalWorld,cameraPosition} from 'three/tsl'
+import {texture,vec2,vec3,sin,uv,smoothstep,positionWorld,normalWorld,cameraPosition} from 'three/tsl'
 import {irradiance} from './radiance.js'
 import {panel} from './district.js'
 
@@ -76,6 +78,9 @@ export function market(scene){
   // Rolled rims, stacked bowls, steam pans, ticket printer and chopstick caddies.
   // Rough steel picks up the counter lamps and the passing cool street light.
   const steel=new T.MeshStandardNodeMaterial({color:0x8c8e89,roughness:.24,metalness:.78})
+  const grainUV=vec2(positionWorld.x.add(positionWorld.y.mul(.68)),positionWorld.z.add(positionWorld.y))
+  const pitting=texture(finishMap('brush'),grainUV.mul(vec2(1.43,3.9)))
+  steel.normalNode=unpackNormal(pitting,.87)
   const ray=positionWorld.sub(cameraPosition).normalize().reflect(normalWorld)
   const scuff=grain(positionWorld.xz.mul(.69).add(positionWorld.y.mul(1.294))).r
   const reflected=irradiance(positionWorld.add(ray.mul(1.26)))
@@ -85,14 +90,14 @@ export function market(scene){
   const oil=smoothstep(.43,.7,tarnish.add(scuff.mul(.13)))
   const abrasion=grain(metalUV.mul(vec2(.24,2.74))).b
   const drop=grain(metalUV.mul(vec2(1.23,.077))).a
-  steel.roughnessNode=scuff.mul(.19).add(.22,oil.mul(.24))
+  steel.roughnessNode=scuff.mul(.12).add(pitting.b.mul(.81),oil.mul(.24))
   steel.colorNode=vec3(.34,.32,.28).mul(oil.mul(-.53).add(1))
   steel.emissiveNode=reflected.rgb.mul(.49).add(vec3(1.22,.87,.58).mul(strip))
     .mul(abrasion.mul(.27).add(.18,drop.mul(.88)),oil.mul(-.63).add(1),scuff.mul(.24).add(.88))
   mesh(shop,new T.BoxGeometry(3.8,.012,.976),steel,0,1.028,-.28)
   function pot(x,y,z,radius,h,base,tint){
     const shape=[ [0,0],[base,.01],[radius,h*.87],[radius+.004,h],[radius-.008,h],[base-.015,.018],[0,.018] ]
-    mesh(shop,new T.LatheGeometry(shape.map(v=>new T.Vector2(...v)),32),tint===0x918476?steel:new T.MeshStandardMaterial({color:tint,roughness:.36}),x,y,z)
+    mesh(shop,new T.LatheGeometry(shape.map(v=>new T.Vector2(...v)),32),tint===0x918476?steel:mapped('glaze',{color:tint,roughness:.36}),x,y,z)
   }
   for(const x of [-.97,-.37]){
     pot(x,1.034,-.32,.234,.24,.227,0x918476)
@@ -130,27 +135,7 @@ export function market(scene){
   for(let i=0;i<4;i++){
     const base=group(scene,8.53,0,3.67-i*4.58)
     base.rotation.y=-1.41
-    const {box,finish:build}=builder(base)
-    const lamp=[0xff3914,0xffad52,0x7ae4f7,0xff8155][i]
-    box(0,2,-1.61,4.41,4,2.17,iron)
-    box(0,1.67,-.502,4.22,2.99,.088,lamp,i===0?.18:.26)
-    // Numbered locker fronts and a broken strip light at the end of the row.
-    if(i===0)for(let column=0;column<6;column++)for(let row=0;row<5;row++){
-      const x=-1.81+column*.72,y=.35+row*.551
-      box(x,y,.356,.682,.535,.087,0x2a3039,r()*.53+.57)
-      box(x-.18,y+.12,.403,.12,.047,.018,0xb5a078,.71)
-      box(x+.206,y,.41,.049,.014,.022,r()<.48?0xff4724:0x83ebff,2.74)
-      box(x+.22,y-.094,.41,.043,.127,.025,soot)
-    }
-    box(0,3.09,.15,4.53,.31,2.35,iron)
-    box(0,2.919,.16,4.33,.054,1.91,lamp,2.6)
-    inventory(base,i,box)
-    for(const s of [-1,1])box(s*2.09,1.49,1.14,.113,2.96,.113,iron)
-    box(0,3.51,1.23,4.5,.82,.19,iron)
-    panel(base,0,3.51,1.339,4.37,.77,(g,W,H)=>stencil(g,W,H,['P A R C E L   9','W A T C H   R E P A I R','A U R A L','D A Y   M A R K E T'][i],['DROP OFF   /   COLLECTION','CIRCUITS  +  GLASS','HEARING   /   3D FIT','GROWERS   02 – 16'][i],'#ffe4b7',['#911309','#391b12','#0b384e','#6d2009'][i]),2.2)
-    glow(base,0,2.26,1.35,6,5,lamp,.57)
-    if(i===1)plume(base,1.4,.04,1.11,2.44,3.09,0xffbd8f,.68)
-    build()
+    shopfront(base,i)
   }
   for(const x of [-3.14,1.9,8.13])plume(scene,x,.04,-18.4,6.05,4.96,x>0?0x9edfff:0xffaf81,.79)
 }

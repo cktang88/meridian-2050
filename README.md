@@ -10,7 +10,13 @@ A rainy transit concourse rendered in Three.js with TSL. The first booth has bec
 
 [Take the 33-second walk](https://cktang88.github.io/meridian-2050/?walk) or press **G** to start and stop it. The walk takes you past Third Shift and Signal Court to North Loop. Use `?walk&frame=8` for a still on the same path.
 
-Use **WASD** to walk relative to the camera. Hold **Shift** to move faster. Moving or dragging takes control from the guided walk. Drag to look around, scroll to zoom, and double-click to reset. The arrow keys switch between Relay Plaza, North Loop, Signal Court and Third Shift. Press **1**, **2** or **3** to switch layers. Select **Civic AI** at Relay Plaza in the augmented view to choose a direct or covered route. **H** hides the interface and **Escape** restores it. Audio starts muted. The camera has slight barrel distortion and handheld drift. The system setting for reduced motion disables the drift.
+Use **WASD** to walk relative to the camera. Hold **Shift** to move faster. Click the street once to capture the pointer, then move the mouse to look freely. **Esc** releases the mouse in place. Right-click the ground to route to it, scroll to zoom, or press **R** to return to the current viewpoint. On touchscreens use the left thumbstick to move, swipe the view to turn and tap the ground to walk there.
+
+Movement works throughout the open concourse, including behind the projection base and along the shopfronts. Counters, service rooms and traffic lanes are outside the playable area. The arrow keys switch between Relay Plaza, North Loop, Signal Court and Third Shift. Press **1**, **2** or **3** to switch layers. Select **Civic AI** at Relay Plaza in the augmented view to choose a direct or covered route. **H** hides the interface and **Escape** restores it. Audio starts muted. The camera has slight barrel distortion and handheld drift. The system setting for reduced motion disables the drift.
+
+Use **C** to cycle through 24, 28, 35, 50, 80 and 100 mm and back to wide. Use **[** and **]** to open and close the aperture from ƒ/4.5 to ƒ/2. The centre of the frame drives focus.
+
+The loader reports weighted stages of startup, including progress on the twelve actors. The final frame can take time to compile on a new GPU. The percentage describes the stages completed.
 
 ## Develop
 
@@ -22,12 +28,14 @@ For repeatable screenshots, install Chromium with `npx playwright install chromi
 
 ## Repeat the photographic review
 
-[Interactive comparison](https://cktang88.github.io/meridian-2050/review/) · [First comparison](studies/first.jpg) · [Revised comparison](studies/revised.jpg) · [Method and sources](PRODUCTION.md)
+[Shop comparisons](https://cktang88.github.io/meridian-2050/review/shops/) · [Portrait comparisons](https://cktang88.github.io/meridian-2050/review/people/) · [Earlier city study](https://cktang88.github.io/meridian-2050/review/) · [First comparison](studies/first.jpg) · [Revised comparison](studies/revised.jpg) · [Method and sources](PRODUCTION.md)
 
 The **left column** is rendered by the engine. The **right column** is a generated visual target. The page uses only the real-time scene. For a fresh comparison, install Chromium as above and run the following.
 
 ```sh
 npm run review -- inspection --target studies/target.png
+npm run review -- shops --angles tools/shops.json --target studies/shops/target.png
+npm run review -- people --angles tools/portraits.json --target studies/people/target.png
 ```
 
 Open `frames/review/inspection/index.html` to drag between each engine frame and its target. The folder also contains a side-by-side JPEG and exposure measurements. Each run gets a new folder. Choose a different name for the next pass. Change the four shots in [angles.json](tools/angles.json) to inspect another scene or neighborhood. Use `--gpu` to check the WebGPU path. The [review tool](tools/review.mjs) also supports an explicit `--generate` option for a new image edit. This sends the four-view sheet and prompt to the OpenAI API, requires a server-side `OPENAI_API_KEY` and incurs API usage. No key is needed to view the site, run local comparisons, or publish.
@@ -44,11 +52,15 @@ Run `node --test tools/navigation.test.mjs` for movement and collisions and `nod
 - [Crowd](src/crowd.js) fits skeletal clips to twelve different clothed adults, solves two-bone poses for umbrella carriers and the cook, and reuses posed geometry with sampled clothing colors for train and apartment occupants.
 - [Rooms](src/windows.js), [planting](src/growth.js) and [rail cars](src/rail.js) provide depth near the camera. Distant towers use ray intersections with room boundaries.
 - [City](src/city.js), [station](src/station.js) and [building utilities](src/build.js) generate the towers, signage, call booths and elevated transit line.
-- [Kitchen](src/kitchen.js), [shops](src/stalls.js), [market](src/market.js) and [street details](src/patina.js) add the kitchen, pickup lockers, utility retrofits, weathering and bicycles.
+- [Kitchen](src/kitchen.js), [shops](src/arcade.js), [vending](src/stalls.js), [market](src/market.js) and [street details](src/patina.js) add the kitchen, pickup lockers, utility retrofits, weathering and bicycles.
 - [Traffic](src/mobility.js) and [upper decks](src/district.js) add the taxi lanes, the freight ramp and the sun rental display.
 - [Interface](src/interface.js) controls the cameras and synthesizes audio. The train's track coordinate and camera position determine stereo pan, falloff and Doppler shift.
 
 Navigation is a local simulation. The schedules and weather are fictional. The reality layers run on screen without a headset or external AI service.
+
+## Graphics checks
+
+The [graphics checklist](GRAPHICS.md) covers material channels, lighting, motion and known limitations. Run `node --test tools/*.test.mjs` to check movement, maps and geometry interpolation. Run `node tools/audit.mjs` to count generated environment meshes and verify their attributes, `node tools/controls.mjs` for browser input and `node tools/loading.mjs` after building to test a lighting download failure. The browser checks use Playwright Chromium.
 
 ## Research and credits
 

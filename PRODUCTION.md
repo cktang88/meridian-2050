@@ -45,3 +45,18 @@ The comparison uses the [difference between a camera and human vision](https://w
 4. Change the models, materials or light placement in source. Rebake permanent lighting when needed. Run `npm run review -- pass-b --target frames/review/pass-a/target.png` for the same reference. The JPEG places engine frames on the left and targets on the right. Review off-axis views before accepting changes. The tool captures, generates optional references and measures differences. Art direction and source changes remain a separate step.
 
 The two committed comparisons come from successive review rounds, each with a newly generated target. For a controlled before-and-after comparison use the same target and renderer backend for both passes. The generated images in `studies/` are development references. Only the separate [review page](https://cktang88.github.io/meridian-2050/review/) uses the generated target. Neither the 3D renderer nor the offline build loads it.
+
+## East arcade
+
+The design starts with what staff need within reach and what a customer can see from the rainy side of the counter. The [shop study](https://cktang88.github.io/meridian-2050/review/shops/) pairs those four builds with generated photographs. These studies show a development pass before the lens changes.
+
+- [Parcel lockers](https://www.pexels.com/search/parcel%20locker/) gave Last Mile 09 its small and oversized doors, hinge clearances and printed collection slips. A roller bed carries a tote out of the central opening. The arrival list distinguishes bags on a belt from wind-delayed freight.
+- [Watch repair](https://www.pexels.com/search/watch%20repair/) and [clock shops](https://www.pexels.com/search/clock%20shop/) informed the contrast between long-term parts storage and the clear patch under the lamp. Yiu & Son displays the measured rate, amplitude and beat error of one movement. Its instruments and the collection board show authored readings.
+- [Hearing aids](https://www.pexels.com/search/hearing%20aid/) and [audio shops](https://www.pexels.com/search/audio%20store/) suggested the separation of fitting, demonstration and fabrication. The earpieces sit under clear domes. A moving band crosses a lofted point cloud of the outer ear. The cutaway machine is a model of the fabrication bay.
+- [Wet markets](https://www.pexels.com/search/wet%20market/) and [fruit stalls](https://www.pexels.com/search/fruit%20stall/) suggested stepped displays, prices on uneven cards, vertical storage, hanging goods and a scale facing the buyer. Six oranges weigh 0.824 kg in this scene. At $28 per kg the sale comes to $23.07.
+
+These are fictional businesses. Their equipment illustrates the setting. The plaza handles no purchases, medical measurements or real shipments.
+
+## Camera and material review
+
+The [graphics checklist](GRAPHICS.md) includes the repeatable geometry and material inspection. For a fixed shot, `mm` sets the focal length, `focus` is the focal distance in metres and `aperture` is the f-number. The camera defaults to the distance to the requested gaze point. On the walking camera the depth buffer supplies centre-weighted focus. A 16-sample circular gather activates above a half-pixel blur radius. The radius follows the thin-lens equation and is capped at 1.9 percent of frame height. Background samples attenuate foreground bleed. Grain advances at 24 Hz, while a fixed scattering texture modulates the bloom from bright sources.

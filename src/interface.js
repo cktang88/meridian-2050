@@ -1,4 +1,5 @@
-import {advance} from './navigation.js'
+import {aperture,stops,focalLengths,toFov} from './camera.js'
+import {advance,routeTo,follow} from './navigation.js'
 import {walk,duration} from './walk.js'
 import * as T from 'three/webgpu'
 import {attention,shelter} from './lens.js'
@@ -82,33 +83,131 @@ export function controls(camera,change){
   const canvas=$('#view'),dialog=$('#journal'),tag=$('#tag'),trip=$('#trip')
   const target=new T.Vector3(),look=new T.Vector3(),eye=new T.Vector3(),project=new T.Vector3()
   const walking=$('#walk'),reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  let lens=-1,stop=0,tipTimer
+  function announceLens(){
+    const tip=$('#exposure')
+    tip.textContent=(lens<0?'Wide':focalLengths[lens]+' mm')+'  ·  ƒ/'+stops[stop].toFixed(1)+'  ·  Centre AF'
+    tip.hidden=false;clearTimeout(tipTimer)
+    tipTimer=setTimeout(()=>{tip.hidden=true},1850)
+  }
   let latest=0,start=null,free=false,pace=0,step=0
   const keys=new Set()
   const movement=['w','a','s','d','shift']
   function takeControl(){
+    greeted=true;enter.hidden=true
     if(free)return
     setWalk(null)
     const angles=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ')
     yaw=angles.y;pitch=angles.x;target.copy(camera.position);target.y=1.61
     free=true
   }
-  function clear(){keys.clear();drag=null}
-  addEventListener('blur',clear)
-  document.addEventListener('visibilitychange',clear)
+  // A mouse gesture captures the pointer once. Keep the camera where the
+  // player left it when the browser releases the capture (including Esc).
+  const enter=$('#enter'),pad=$('#stick'),stick={x:0,y:0}
+  const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0)
+  let padId=null,hover=false,route=[],standing=[],greeted=false
+  function stopStick(){
+    padId=null;stick.x=stick.y=0
+    pad.firstElementChild.style.transform=''
+  }
+  function clear(){
+    keys.clear();drag=null;route=[];stopStick()
+  }
+  function release(){
+    hover=false;clear()
+    if(document.pointerLockElement===canvas)document.exitPointerLock()
+  }
+  function aim(dx,dy,scale){
+    yaw-=dx*scale
+    pitch=T.MathUtils.clamp(pitch-dy*scale,-1.425,1.493)
+  }
+  function walkHere(x,y){
+    takeControl()
+    // Apply the same radial warp used by the post-processing lens.
+    const u=x/innerWidth-.5,v=y/innerHeight-.5,f=2*(.865+.27*(u*u+v*v))
+    ray.setFromCamera({x:u*f,y:-v*f},camera)
+    const point=ray.ray.intersectPlane(ground,new T.Vector3())
+    if(point)route=routeTo(target,point,standing)
+  }
+  document.addEventListener('pointerlockchange',()=>{
+    hover=false;clear()
+    if(document.pointerLockElement===canvas)takeControl()
+  })
+  document.addEventListener('pointerlockerror',()=>{hover=free&&!dialog.open&&!trip.open})
+  document.addEventListener('mousemove',e=>{
+    if(!free||dialog.open||trip.open)return
+    if(document.pointerLockElement===canvas||(hover&&e.target===canvas)){
+      aim(e.movementX,e.movementY,.00225*camera.fov/66)
+    }
+  })
+  canvas.oncontextmenu=e=>e.preventDefault()
+  canvas.onpointerdown=e=>{
+    if(!document.body.dataset.ready)return
+    takeControl()
+    if(e.pointerType==='touch'||e.pointerType==='pen'){
+      if(drag)return
+      canvas.setPointerCapture(e.pointerId)
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,travel:0}
+    }else if(e.button===2){
+      const locked=document.pointerLockElement===canvas
+      walkHere(locked?innerWidth/2:e.clientX,locked?innerHeight/2:e.clientY)
+    }else if(e.button===0){
+      route=[]
+      if(document.pointerLockElement!==canvas){
+        // Embedded browsers can deny pointer lock. In that case motion
+        // over the canvas still turns the camera without holding a button.
+        try{
+          if(canvas.requestPointerLock)canvas.requestPointerLock()?.catch(()=>{hover=free})
+          else hover=true
+        }catch{hover=true}
+      }
+    }
+  }
+  canvas.onpointermove=e=>{
+    if(e.pointerId!==drag?.id)return
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+    drag.travel+=Math.hypot(dx,dy);drag.x=e.clientX;drag.y=e.clientY
+    aim(dx,dy,2.93/Math.min(innerWidth,innerHeight))
+  }
+  canvas.onpointerup=e=>{
+    if(e.pointerId!==drag?.id)return
+    if(drag.travel<7&&padId===null)walkHere(e.clientX,e.clientY)
+    drag=null
+  }
+  canvas.onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null}
+  function steer(e){
+    if(padId!==e.pointerId)return
+    const rect=pad.getBoundingClientRect(),radius=rect.width*.37
+    const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
+    const size=Math.max(radius,Math.hypot(x,y))
+    stick.x=x/size;stick.y=y/size
+    pad.firstElementChild.style.transform='translate('+stick.x*radius+'px,'+stick.y*radius+'px)'
+  }
+  pad.onpointerdown=e=>{
+    if(padId!==null)return
+    takeControl();route=[];padId=e.pointerId
+    pad.setPointerCapture(padId);steer(e)
+  }
+  pad.onpointermove=steer
+  pad.onlostpointercapture=e=>{if(e.pointerId===padId)stopStick()}
+  pad.hidden=false
+  addEventListener('blur',release)
+  document.addEventListener('visibilitychange',release)
   addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
   function setWalk(when){
     start=when
-    const label=start===null?'Walk through the plaza':'Stop walking'
+    enter.hidden=greeted||start!==null
+    const label=start===null?'Start guided tour':'Stop guided tour'
     walking.setAttribute('aria-pressed',start!==null)
     walking.setAttribute('aria-label',label)
     walking.title=label+' (G)'
   }
   walking.onclick=()=>{
-    if(start!==null){view(index);return}
+    if(start!==null){takeControl();return}
     view(0);setWalk(latest)
   }
   function view(i,instant=false){
-    clear();free=false;pace=0;step=0
+    release();free=false;pace=0;step=0
     if(start!==null)setWalk(null)
     index=(i+scenes.length)%scenes.length
     const active=scenes[index]
@@ -119,7 +218,7 @@ export function controls(camera,change){
       if(index===2)target.x-=2.82
     }
     if(instant){camera.position.copy(target);eye.copy(look)}
-    yaw=pitch=zoom=0
+    yaw=pitch=zoom=0;lens=-1;stop=0
   }
   function layer(i){
     mode=i
@@ -144,7 +243,7 @@ export function controls(camera,change){
     dialog.showModal()
   }
   $('#act').onclick=()=>{dialog.close();if(mode===1)view(index===1?2:1);else layer(mode===0?1:0)}
-  $('#notes').onclick=show;tag.onclick=()=>trip.showModal()
+  $('#notes').onclick=()=>{release();show()};tag.onclick=()=>{release();trip.showModal()}
   $('#dismiss').onclick=()=>trip.close()
   for(const d of [trip,dialog])d.onclick=e=>{if(e.target===d&&e.clientX<d.getBoundingClientRect().left)d.close()}
   trip.querySelectorAll('.option').forEach((btn,i)=>btn.onclick=()=>{
@@ -172,7 +271,7 @@ export function controls(camera,change){
     if(dialog.open||trip.open||e.metaKey||e.ctrlKey||e.altKey)return
     const key=e.key.toLowerCase()
     if(movement.includes(key)){
-      if(key!=='shift'){takeControl();e.preventDefault()}
+      if(key!=='shift'){takeControl();route=[];e.preventDefault()}
       keys.add(key)
     }
     if(!e.repeat&&key==='g')walking.click()
@@ -180,29 +279,27 @@ export function controls(camera,change){
     if(e.key==='ArrowRight')view(index+1)
     if(['1','2','3'].includes(e.key))layer(+e.key-1)
     if(e.key.toLowerCase()==='h')document.body.classList.toggle('clean')
-    if(e.key==='Escape'){document.body.classList.remove('clean');view(index)}
+    if(e.key==='Escape'){document.body.classList.remove('clean');release()}
+    if(key==='r')view(index)
+    if(!e.repeat&&key==='c'){
+      lens=lens===focalLengths.length-1?-1:lens+1
+      zoom=0;announceLens()
+    }
+    if(!e.repeat&&(key==='['||key===']')){
+      stop=(stop+(key==='['?1:-1)+stops.length)%stops.length
+      announceLens()
+    }
   })
-  canvas.onpointerdown=e=>{
-    takeControl()
-    canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]
-  }
-  canvas.onpointermove=e=>{
-    if(!drag)return
-    yaw=drag[2]+(drag[0]-e.clientX)/innerWidth*3.65
-    pitch=T.MathUtils.clamp(drag[3]+(e.clientY-drag[1])/innerHeight*1.86,-1.18,1.44)
-  }
-  canvas.onlostpointercapture=()=>{drag=null}
   canvas.onwheel=e=>zoom=T.MathUtils.clamp(zoom+e.deltaY*.026,-24,12)
-  canvas.ondblclick=()=>view(index)
   addEventListener('resize',()=>{if(start===null&&!free)view(index,true)})
   view(0,true)
   const guided=new URLSearchParams(location.search).has('walk')
   if(guided)setWalk(0)
   return {view,layer,update(t,dt,snap,people){
     const ease=snap?1:1-Math.exp(-dt*5)
-    latest=t
+    latest=t;standing=people??[]
     const motion=reduced.matches||drag?0:1
-    if(guided&&snap)setWalk(0)
+    if(guided&&snap&&!free)setWalk(0)
     if(start!==null){
       const elapsed=t-start
       if(elapsed>=duration)view(1)
@@ -218,8 +315,8 @@ export function controls(camera,change){
     const sway=.032*Math.sin(t*1.24)+.004*Math.sin(t*6.84)
     const lift=.018*Math.sin(t*1.92)+.0036*Math.cos(t*8.91)
     if(free){
-      if(dialog.open||trip.open)keys.clear()
-      const d=advance(target,keys,yaw,dt,people)
+      if(dialog.open||trip.open)clear()
+      const d=route.length?follow(target,route,dt,standing):advance(target,keys,yaw,dt,standing,stick)
       step+=d*4.22
       pace=T.MathUtils.lerp(pace,d>.0001?1:0,1-Math.exp(-dt*13))
       camera.position.copy(target)
@@ -231,7 +328,9 @@ export function controls(camera,change){
       camera.lookAt(eye);camera.rotateY(yaw);camera.rotateX(pitch)
       camera.rotateZ(motion*(.007*Math.sin(t*.94)+.002*Math.sin(t*4.37)+.00062*Math.cos(t*10.3)))
     }
-    camera.fov=T.MathUtils.lerp(camera.fov,(mode===2?71:66)+zoom,ease)
+    const base=lens<0?(mode===2?71:66):toFov(focalLengths[lens])
+    camera.fov=T.MathUtils.lerp(camera.fov,T.MathUtils.clamp(base+zoom,toFov(100),83),ease)
+    aperture.value=stops[stop]
     camera.updateProjectionMatrix();camera.updateMatrixWorld()
     project.set(2.07,4.66,1.15).project(camera)
     const x=(1+project.x)*innerWidth*.5,y=(1-project.y)*innerHeight*.5

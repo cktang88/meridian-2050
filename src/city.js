@@ -1,17 +1,17 @@
 import {rollingStock} from './rail.js'
 import * as T from 'three/webgpu'
-import {Fn,cameraPosition,normalWorld,positionWorld,attribute,vec2,vec3,floor,fract,mix,smoothstep,abs} from 'three/tsl'
+import {Fn,uv as facadeUV,cameraPosition,normalWorld,positionWorld,attribute,vec2,vec3,floor,fract,mix,smoothstep,abs} from 'three/tsl'
 import {grain,random as rand} from './optics.js'
 import {builder,glow,group,mesh} from './build.js'
 
 function glass(){
   const mat=new T.MeshBasicNodeMaterial({side:T.DoubleSide})
   mat.colorNode=Fn(()=>{
-    const pane=attribute('pane','vec3'),p=pane.xy,uv=fract(p)
+    const facadeId=attribute('facadeId','float'),p=facadeUV(),uv=fract(p)
     const block=grain(floor(p).add(.5).div(512)).level(0)
-    const strip=grain(vec2(pane.z,floor(p.y)).add(.5).div(512)).level(0)
+    const strip=grain(vec2(facadeId,floor(p.y)).add(.5).div(512)).level(0)
     const unit=grain(floor(p.mul(vec2(.24,1))).add(.5).div(512)).level(0)
-    const face=grain(vec2(pane.z,.5).div(512)).level(0)
+    const face=grain(vec2(facadeId,.5).div(512)).level(0)
     // Ray-box intersection in a repeating local room coordinate system.
     // The closest side, ceiling or rear plane moves with the observer.
     const eye=positionWorld.sub(cameraPosition).normalize(),n=normalWorld
@@ -42,13 +42,14 @@ function glass(){
 
 export function skyline(scene){
   const {box,finish}=builder(scene)
-  const xyz=[],uvs=[],indices=[]
+  const xyz=[],uvs=[],ids=[],indices=[]
   function facade(x,z,dx,dz,h,id,span,story){
     const index=xyz.length/3
     const nx=Math.round(Math.hypot(dx,dz)/span),ny=Math.round(h/story)
     xyz.push(x,0,z,x+dx,0,z+dz,x+dx,h,z+dz,x,h,z)
     const u=Math.floor(rand()*420),v=Math.floor(rand()*300)
-    uvs.push(u,v,id,u+nx,v,id,u+nx,v+ny,id,u,v+ny,id)
+    uvs.push(u,v,u+nx,v,u+nx,v+ny,u,v+ny)
+    ids.push(id,id,id,id)
     indices.push(index,index+1,index+2,index,index+2,index+3)
   }
   function tower(x,z,w,d,h){
@@ -93,7 +94,8 @@ export function skyline(scene){
   tower(-4,-58,5,7,65);tower(3,-68,7,10,89)
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
-  geo.setAttribute('pane',new T.Float32BufferAttribute(uvs,3))
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2))
+  geo.setAttribute('facadeId',new T.Float32BufferAttribute(ids,1))
   geo.setIndex(indices);geo.computeVertexNormals()
   mesh(scene,geo,glass());finish()
 }

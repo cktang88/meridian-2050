@@ -1,3 +1,4 @@
+import {mapped} from './finishes.js'
 import * as T from 'three/webgpu'
 import {uv,positionLocal,normalWorld,vec3,sin,smoothstep} from 'three/tsl'
 import {builder,mesh} from './build.js'
@@ -81,7 +82,7 @@ export function growth(scene){
         p.setZ(j,.037*Math.sin(51*a+b)+.07*b*b)
       }
       cloth.computeVertexNormals()
-      const drape=mesh(scene,cloth,new T.MeshStandardMaterial({color:[0x473739,0xb2aca0,0x38464e,0x8d5b50,0x294657][(i+2*k)%5],side:T.DoubleSide}),x,y-h*.5-.069,z+.371+.556*i)
+      const drape=mesh(scene,cloth,mapped('weave',{color:[0x473739,0xb2aca0,0x38464e,0x8d5b50,0x294657][(i+2*k)%5],side:T.DoubleSide}),x,y-h*.5-.069,z+.371+.556*i)
       drape.rotation.y=Math.PI*.5
     }
   }

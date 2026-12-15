@@ -1,5 +1,6 @@
+import {finishMap,unpackNormal} from './finishes.js'
 import * as T from 'three/webgpu'
-import {vec2,vec3,fract,floor,smoothstep,positionWorld,cameraPosition,normalWorld} from 'three/tsl'
+import {cameraViewMatrix,texture,uv,vec2,vec3,fract,floor,smoothstep,positionWorld,cameraPosition,normalWorld} from 'three/tsl'
 import {clock,grain} from './optics.js'
 
 // Small batcher for turned and bent parts. One draw per pattern and finish.
@@ -24,8 +25,10 @@ export function batch(parent,geometry,material){
 // opposing street wall. Displace the reflected ray in streaks of condensate.
 export function glazing(){
   const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false})
-  const v=positionWorld.sub(cameraPosition).normalize(),r=v.reflect(normalWorld)
-  const incidence=v.dot(normalWorld).abs()
+  const beads=texture(finishMap('glass'),uv().mul(vec2(3,2)))
+  const relief=unpackNormal(beads,.19).transformDirection(cameraViewMatrix)
+  const v=positionWorld.sub(cameraPosition).normalize(),r=v.reflect(relief)
+  const incidence=v.dot(relief).abs()
   const u=positionWorld.x.add(positionWorld.z)
   const runs=grain(vec2(u.mul(.68),positionWorld.y.mul(.028).add(clock.mul(.025))))
   const projected=positionWorld.add(r.mul(15).div(incidence.max(.16)))
@@ -36,6 +39,6 @@ export function glazing(){
   const lights=smoothstep(.58,.85,other.r).mul(smoothstep(.12,.19,window.x),smoothstep(.38,.75,window.y),smoothstep(.91,.98,window.y).oneMinus())
   const red=projected.y.sub(7).abs().mul(-.31).exp().mul(fract(p.x.mul(.46)).sub(.5).abs().mul(-12).exp())
   m.colorNode=vec3(.025,.061,.087).add(vec3(.36,.64,.9).mul(lights),vec3(1.6,.13,.035).mul(red))
-  m.opacityNode=incidence.oneMinus().pow(4).mul(.51).add(.118,runs.a.mul(.12),smoothstep(.72,.86,runs.a).mul(.27))
+  m.opacityNode=incidence.oneMinus().pow(4).mul(.51).add(.083,beads.b.mul(.19),runs.a.mul(.12),smoothstep(.72,.86,runs.a).mul(.27))
   return m
 }

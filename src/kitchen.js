@@ -1,3 +1,4 @@
+import {mapped,finishMap,unpackNormal} from './finishes.js'
 import * as T from 'three/webgpu'
 import {texture,uv,vec2,vec3,positionLocal,positionWorld,sin,smoothstep,mix} from 'three/tsl'
 import {clock,stream,grain} from './optics.js'
@@ -39,10 +40,12 @@ function awning(shop,b){
       ctx.restore()
     }
   })
+  const threads=texture(finishMap('weave'),u.mul(vec2(13,1.69)))
+  const fold=unpackNormal(threads,.42).y.mul(.31).add(1)
   m.map=fabric;m.alphaTest=.42
   m.colorNode=vec3(.94,.66,.41).mul(wave.mul(22).add(1),grain(u.mul(vec2(1.5,.3))).r.add(.51))
   // Use the printed alpha for slits between separate lengths of cloth.
-  m.colorNode=m.colorNode.mul(texture(fabric).rgb)
+  m.colorNode=m.colorNode.mul(texture(fabric).rgb,fold,threads.a.mul(.63).add(.55))
   m.opacityNode=texture(fabric).a
   mesh(shop,geometry,m,0,2.353,.237)
   for(let k=0;k<21;k++)b(-1.614+.162*k,2.582,.23,.049,.109,.06,0x422720)
@@ -67,9 +70,32 @@ function lantern(shop,b){
   glow(shop,-1.64,2,1.13,2.07,2.86,0xff3714,.81)
 }
 
+// Grease pencil batch records, thermal tickets and enamel crock labels.
+function slip(shop,x,y,z,w,h,heading,rows,angle=0,paper='#ead4a8'){
+  const mat=mapped('glaze',{roughness:.79},[2,2],.15)
+  mat.map=canvasMap(384,Math.round(384*h/w),(g,W,H)=>{
+    g.fillStyle=paper;g.fillRect(0,0,W,H)
+    g.fillStyle='#98381a';g.font='bold 54px monospace';g.fillText(heading,24,75,336)
+    g.fillRect(24,92,336,5)
+    const step=(H-142)/rows.length
+    for(const [i,row] of rows.entries()){
+      g.fillStyle='#2a211d';g.font=(i===0?'bold ':'')+Math.min(55,step*.68)+'px monospace'
+      g.fillText(row,24,107+step*(i+.74),336)
+      if(i+1<rows.length){g.fillStyle='#90534066';g.fillRect(24,112+step*(i+1),336,2)}
+    }
+    const rng=stream(Math.round(182+x*731))
+    for(let i=0;i<160;i++){
+      g.fillStyle='#79230819';g.beginPath();g.arc(rng()*W,rng()*H,rng()**4*12,0,Math.PI*2);g.fill()
+    }
+  })
+  mat.emissiveMap=mat.map;mat.emissive.setHex(0x967455)
+  const slip=mesh(shop,new T.PlaneGeometry(w,h),mat,x,y,z)
+  slip.rotation.z=angle
+}
+
 export function kitchen(shop,b,steel){
   const r=stream(919),hardware=foundry(shop),{pipe,rim}=hardware
-  const ceramic=new T.MeshStandardMaterial({roughness:.39})
+  const ceramic=mapped('glaze',{roughness:.39})
   const cylinder=batch(shop,new T.CylinderGeometry(.5,.5,1,16),ceramic)
   const food=batch(shop,new T.SphereGeometry(.5,10,7),ceramic)
   const jar=batch(shop,new T.LatheGeometry([[0,0],[.44,0],[.5,.04],[.5,.64],[.488,.71],[.21,.79],[.21,1],[0,1]].map(v=>new T.Vector2(...v)),16),ceramic)
@@ -155,7 +181,12 @@ export function kitchen(shop,b,steel){
   for(let i=0;i<3;i++){
     const x=-1.238+i*.321
     b(x,1.776,-2.032,.298,.492,.018,0xffd997)
-    for(let k=0;k<12;k++)b(x,1.97-k*.036,-2.016,.125+r()*.116,.011,.013,0x4c2314)
+    slip(shop,x,1.776,-2.021,.298,.492,['KELP  3A','STOCK  5B','NIGHT PREP'][i],[
+      ['South Pier','6 L cold','85 g kelp','16:20 in','20:30 out','Strain x2','J. Ho'],
+      ['Beef shin','14 bowls','19:15 skim','21:45 skim','23:30 salt','Hold 74 C','Mei'],
+      ['Cut chives','Fill oil','18 eggs','4 rice pots','Soak kelp','01:15 bins','02:00 close']
+    ][i])
+    b(x,2.003,-2.012,.052,.029,.021,iron)
   }
   // Pickling crock, brass taps, exposed hoses and grease traps between
   // the two stock lines. Different diameters catch separate strip highlights.
@@ -164,8 +195,7 @@ export function kitchen(shop,b,steel){
     steelJug(x,y+h*.5,z,d,h,d)
     steelJug(x,y+h,z,d+.021,.025,d+.021)
     steelJug(x,y+h+.029,z,.075,.05,.075)
-    b(x-.03,y+h*.77,z+d*.502,.079,.064,.008,ivory)
-    for(let j=0;j<4;j++)b(x-.03,y+h*.771+j*.008,z+d*.517,.063,.004,.006,dark)
+    slip(shop,x,y+h*.77,z+d*.508,.091,.077,x<0?'GINGER':'CHILLI',[h>.44?'07 DEC':'11 DEC','Mei'])
     for(const side of [-1,1]){
       const a=x+side*.45*d
       pipe([[a,y+h-.112,z],[a+side*.063,y+h-.071,z],[a+side*.061,y+h-.043,z],[a,y+h-.06,z]],.008,0xc99864)
@@ -201,8 +231,14 @@ export function kitchen(shop,b,steel){
   }
   for(let i=0;i<4;i++){
     const x=1.158+.164*i,y=1.986+r()*.097
-    b(x,y,-.537,.149,.227,.005,ivory,.83,0,r()*.16)
-    for(let k=0;k<14;k++)b(x,y+.078-k*.011,-.529,.035+r()*.092,.004,.004,dark)
+    const a=r()*.16-.08
+    slip(shop,x,y,-.535,.149,.227,'TICKET '+(186+i),[
+      ['1 MISO','1 EGG','NO CHILLI','EAT IN','23:43  LOK'],
+      ['2 SHOYU','1 KELP','LESS SALT','TO GO','23:44  LIN'],
+      ['1 BEEF','1 RICE','2 TEA','SEAT 3','23:46  YIU'],
+      ['1 PORK','2 EGG','CHILLI x2','TO GO','23:47  KAI']
+    ][i],a,i===2?'#ffe0b3':'#e2dfcf')
+    b(x,y+.111,-.534,.026,.038,.015,iron,1,0,a)
   }
   awning(shop,b);lantern(shop,b)
   hardware.build();food.finish();cylinder.finish();jar.finish();bowl.finish()

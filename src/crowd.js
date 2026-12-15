@@ -1,36 +1,18 @@
+import {mapped} from './finishes.js'
 import * as T from 'three/webgpu'
 import {loadAvatar,loadClipSet,AvatarAnimator,clipInfo,clipSkeletonFor} from 'rocketbox-threejs'
-import {irradiance} from './radiance.js'
-import {positionWorld,diffuseColor} from 'three/tsl'
-import {grain,stream} from './optics.js'
+import {wardrobe,dressActor} from './wardrobe.js'
+import {stream} from './optics.js'
 import {mesh,group,canvasMap,material} from './build.js'
 import {cast,personURL} from './cast.js'
 
-function wardrobe(avatar){
-  for(const part of avatar.skinnedMeshes){
-    const original=part.material
-    const m=new T.MeshStandardNodeMaterial()
-    const face=original.name.includes('head')
-    m.map=original.map;m.normalMap=original.normalMap
-    m.normalScale.copy(original.normalScale)
-    m.roughnessNode=grain(positionWorld.xy.mul(1.27)).r.mul(.19).add(face?.43:.29)
-    m.emissiveNode=irradiance().rgb.mul(diffuseColor.rgb,.91)
-    m.color.copy(original.color);m.side=original.side
-    if(original.transparent){m.side=T.DoubleSide;m.alphaTest=.42}
-    part.material=m
-    // Skeletal facial tracks remain live. Omit unused visemes and ARKit targets.
-    part.geometry.morphAttributes={}
-    part.morphTargetInfluences=undefined
-    part.morphTargetDictionary=undefined
-    part.frustumCulled=false
-  }
-}
 function lights(parent){
   parent.add(new T.HemisphereLight(0xacccff,0x374452,.43))
   const rim=new T.DirectionalLight(0x99e6ff,1.86)
   rim.position.set(1,1.44,-3);parent.add(rim)
   for(const [x,y,z,color,power,distance] of [
-    [-4.89,2.52,4.17,0xffbe79,9,5.5],[6.53,2.95,2.35,0xff6946,16,6],[2.6,3.6,1.75,0x4ceeff,24,8],
+    [8.24,2.61,-.31,0xffcb8b,6.4,3.47],[8.37,2.612,-5.652,0xa1f8ff,5.45,3.76],
+    [8.052,2.5,-9.98,0xffd69b,9.57,4.24],[-4.89,2.52,4.17,0xffbe79,5.6,5.5],[6.53,2.95,2.35,0xff6946,16,6],[2.6,3.6,1.75,0x4ceeff,24,8],
     [-4.6,3.4,-6.1,0xffbc89,18,10],[1.4,4.16,-14,0xffd2a0,41,17]
   ]){
     const light=new T.PointLight(color,power,distance,2)
@@ -46,8 +28,8 @@ function umbrella(parent,tint){
     pos.setY(i,pos.getY(i)+arc*arc*.028*(1-pos.getY(i)*4))
   }
   g.computeVertexNormals()
-  mesh(root,g,new T.MeshStandardMaterial({side:T.DoubleSide,color:tint,roughness:.29}))
-  const metal=new T.MeshStandardMaterial({color:0x485466,roughness:.33,metalness:.51})
+  mesh(root,g,mapped('weave',{side:T.DoubleSide,color:tint,roughness:.29},[9,2],.46))
+  const metal=mapped('brush',{color:0x485466,roughness:.33,metalness:.51})
   mesh(root,new T.CylinderGeometry(.007,.008,.96,10),metal,0,-.18,0)
   for(let i=0;i<8;i++){
     const joint=group(root)
@@ -58,10 +40,44 @@ function umbrella(parent,tint){
   return root
 }
 
-export async function crowd(parent){
+// Bound simultaneous 2K bitmap decodes. A handset keeps the same rig and
+// tessellation as a desktop, but uses smaller mip bases for texture memory.
+async function castModels(progress){
+  const compact=matchMedia('(pointer: coarse)').matches||navigator.deviceMemory<=4
+  const models=new Array(cast.length)
+  let cursor=0
+  async function load(){
+    while(cursor<models.length){
+      const i=cursor++
+      const model=await loadAvatar(personURL(cast[i]+'.glb'),{
+        onProgress:event=>{if(event.total)progress(i,.9*event.loaded/event.total)}
+      })
+      if(typeof createImageBitmap==='function'){
+        const sizes=new Map()
+        for(const {material:m} of model.skinnedMeshes){
+          sizes.set(m.map,compact?1024:2048)
+          sizes.set(m.normalMap,compact?1024:2048)
+          sizes.set(m.roughnessMap,compact?512:1024)
+        }
+        for(const [map,size] of sizes){
+          if(!map?.image||map.image.width<=size)continue
+          const source=map.image
+          const scaled=await createImageBitmap(source,{resizeWidth:size,resizeHeight:size,resizeQuality:'high',premultiplyAlpha:'none',colorSpaceConversion:'none'})
+          map.image=scaled;map.needsUpdate=true
+          source.close?.()
+        }
+      }
+      models[i]=model;progress(i,1)
+    }
+  }
+  await Promise.all(Array.from({length:compact?2:4},load))
+  return models
+}
+
+export async function crowd(parent,progress=()=>{}){
   const r=stream(726)
   const [models,male,female]=await Promise.all([
-    Promise.all(cast.map(f=>loadAvatar(personURL(f+'.glb')))),
+    castModels(progress),
     loadClipSet(personURL('rocketbox-anims-male.glb')),
     loadClipSet(personURL('rocketbox-anims-female.glb'))
   ])
@@ -109,8 +125,10 @@ export async function crowd(parent){
   place(8,4.27,-8.43,-1.79,'listen')
   // Service staff, regulars and the queue outside the pickup lockers.
   const cook=place(9,-5.646,4.455,1.45,'idle_breathe',false,1.023)
+  const head=cook.avatar.getBone('Bip01 Head')
+  const neutral=head.quaternion.clone()
   const dipper=group(parent)
-  const stainless=new T.MeshStandardMaterial({color:0xa7a799,roughness:.23,metalness:.38})
+  const stainless=mapped('brush',{color:0xa7a799,roughness:.23,metalness:.38})
   mesh(dipper,new T.CylinderGeometry(.009,.011,1,10),stainless,0,.5,0)
   mesh(dipper,new T.CylinderGeometry(.016,.017,.35,12),material(0x4f2113),0,.938,0)
   mesh(dipper,new T.SphereGeometry(.073,22,14,0,Math.PI*2,Math.PI/2,Math.PI/2),stainless)
@@ -154,11 +172,18 @@ export async function crowd(parent){
     [6,-3.51,8.29,-1.54,'phone_text'],[2,-3.82,6.39,2.24,'idle_breathe'],
     [8,5.02,9.1,-.57,'phone_text'],[5,5.68,8.81,-1.44,'talk']
   ])place(i,x,z,a,m,x===5.68||x===-3.96)
+  // Workers stand behind the counters in each shop's local coordinates.
+  for(const [i,model,u,motion] of [[1,7,.91,'phone_text'],[2,6,1.136,'talk'],[3,1,.057,'idle_look_around']]){
+    const staff=place(model,9.005+.16*u,3.59-4.58*i+.987*u,-1.53,motion)
+    staff.obj.position.y=.124
+  }
   const grip=new T.Vector3(-.218,1.24,.235)
   function update(t,camera){
+    head.quaternion.copy(neutral)
     for(const actor of actors){
       const {obj,x,speed,sign,animator,rate,phase,cover}=actor
       animator.mixer.setTime(phase+t*rate)
+      if(actor===cook)neutral.copy(head.quaternion)
       if(actor.offset!==undefined){
         const u=((actor.offset+t*flow)%length)/length
         const p=circuit.getPointAt(u),v=circuit.getTangentAt(u)
@@ -174,6 +199,7 @@ export async function crowd(parent){
         const amount=Math.max(0,(cover?.784:.584)-Math.abs(side))*weight*(side>0?-1:1)
         obj.position.x+=Math.cos(a)*amount;obj.position.z-=Math.sin(a)*amount
       }
+      dressActor(actor,t,camera)
       if(actor.device){
         const wrist=obj.worldToLocal(actor.hand.getWorldPosition(new T.Vector3()))
         actor.device.position.copy(wrist).add(new T.Vector3(.04,.025,.054))
@@ -182,6 +208,12 @@ export async function crowd(parent){
       if(cover)carry(actor,grip)
     }
     const phase=t*2.97,serve=Math.sin(t*.927)**12
+    // Downward glances follow the ladle. The rotation axis is expressed in
+    // parent space so this gesture layers over the recorded neck motion.
+    const axisLocal=new T.Vector3(1,0,0).applyQuaternion(cook.obj.quaternion)
+      .applyQuaternion(head.parent.getWorldQuaternion(new T.Quaternion()).invert())
+    const glance=.32+.088*Math.sin(phase*.45)-.28*serve
+    head.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axisLocal,glance))
     const goal=new T.Vector3(-.192+.071*Math.cos(phase),1.347+.162*serve,.295+.072*Math.sin(phase))
     const wrist=reach(cook,goal)
     const tip=new T.Vector3(-5.033+.115*Math.sin(phase),1.223+.192*serve,4.71+.123*Math.cos(phase))

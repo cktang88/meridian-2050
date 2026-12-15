@@ -1,5 +1,6 @@
+import {finishMap,unpackNormal} from './finishes.js'
 import * as T from 'three/webgpu'
-import {normalWorld,positionWorld,positionLocal,cameraPosition,vec2,vec3,smoothstep} from 'three/tsl'
+import {cameraViewMatrix,texture,uv,normalWorld,positionWorld,positionLocal,cameraPosition,vec2,vec3,smoothstep} from 'three/tsl'
 import {batch,glazing} from './details.js'
 import {group,builder,mesh,glow,canvasMap} from './build.js'
 import {grain,stream} from './optics.js'
@@ -7,7 +8,9 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 function alloy(){
   const mat=new T.MeshBasicNodeMaterial()
-  const v=positionWorld.sub(cameraPosition).normalize().reflect(normalWorld)
+  const steel=texture(finishMap('brush'),uv().mul(vec2(4,1.2)))
+  const relief=unpackNormal(steel,.34).transformDirection(cameraViewMatrix)
+  const v=positionWorld.sub(cameraPosition).normalize().reflect(relief)
   const p=positionWorld.add(v.mul(7))
   const grime=grain(positionLocal.xy.mul(vec2(.29,.017))).a
   const brush=grain(positionLocal.xy.mul(vec2(.019,1.4))).g
@@ -18,7 +21,7 @@ function alloy(){
   const line=p.y.sub(3.8).abs().mul(-2.4).exp()
   mat.colorNode=vec3(.061,.095,.125).add(vec3(.37,.105,.033).mul(warm),vec3(.84,.56,.27).mul(line))
     .add(vec3(1,.69,.39).mul(lamps,.72,salt.add(.4)))
-    .mul(grime.mul(.81).add(brush.mul(.38),.24),patina.mul(.28).add(salt.mul(1.5),.052),smoothstep(-.85,.2,normalWorld.y).add(.13))
+    .mul(steel.b.mul(-.71).add(1.21),grime.mul(.81).add(brush.mul(.38),.24),patina.mul(.28).add(salt.mul(1.5),.052),smoothstep(-.85,.2,normalWorld.y).add(.13))
   return mat
 }
 

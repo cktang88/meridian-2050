@@ -16,6 +16,8 @@ if(generate)assert(process.env.OPENAI_API_KEY,'Set OPENAI_API_KEY for the option
 const shots=JSON.parse(await readFile(option('--angles')||'tools/angles.json','utf8'))
 assert.equal(shots.length,4,'Supply a 2 by 2 set of angles')
 for(const s of shots){
+  assert(s.aperture===undefined||Number.isFinite(s.aperture)&&s.aperture>=1)
+  assert(s.focus===undefined||Number.isFinite(s.focus)&&s.focus>.11)
   assert(/^[a-z0-9-]+$/i.test(s.id)&&s.mm>0&&s.t>=0&&s.eye.length===3&&s.look.length===3)
 }
 assert.equal(new Set(shots.map(s=>s.id)).size,4)
@@ -24,9 +26,10 @@ assert(width>=400&&width<=3840)
 await mkdir('frames/review',{recursive:true})
 await mkdir(folder)
 const save=(name,data)=>writeFile(folder+'/'+name,data)
-const prompt=option('--prompt')?await readFile(option('--prompt'),'utf8'):await readFile('tools/photography.txt','utf8')
+const specific={'tools/portraits.json':'tools/people.txt','tools/shops.json':'tools/shops.txt'}
+const prompt=await readFile(option('--prompt')||specific[option('--angles')]||'tools/photography.txt','utf8')
 await save('brief.txt',prompt)
-const server=await createServer({server:{host:'127.0.0.1',port:5868,strictPort:true,watch:null,hmr:false}})
+const server=await createServer({server:{host:'127.0.0.1',port:5868,strictPort:false,watch:null,hmr:false}})
 await server.listen()
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,args:[
   '--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog',
@@ -37,15 +40,15 @@ try{
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,600))})
-  await page.goto('http://127.0.0.1:5868/?frame=0&'+(gpu?'gpu':'webgl'))
-  await page.waitForSelector('body[data-ready],body.failed',{state:'attached',timeout:240000})
+  await page.goto(server.resolvedUrls.local[0]+'?frame=0&'+(gpu?'gpu':'webgl'))
+  await page.waitForSelector('body[data-ready],body.failed',{state:'attached',timeout:360000})
   const backend=await page.getAttribute('body','data-ready')
   assert.equal(backend,gpu?'WebGPU':'WebGL2',errors.join(' '))
   const set=[]
   for(const s of shots){
     const frame=await page.evaluate(shot=>window.renderAt(shot.t,0,shot.mode,true,shot),s)
     const bytes=Buffer.from(frame.split(',')[1],'base64')
-    assert(bytes.length>4000)
+    assert(bytes.length>4000,[s.id, ...errors].join(' '))
     await save(s.id+'.jpg',bytes)
     console.log(s.id,bytes.length)
     s.sha256=createHash('sha256').update(bytes).digest('hex')

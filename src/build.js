@@ -1,5 +1,6 @@
+import {finishMap,unpackNormal} from './finishes.js'
 import * as T from 'three/webgpu'
-import {positionWorld,normalWorld,vec3,vec2,smoothstep,mix} from 'three/tsl'
+import {positionWorld,normalWorld,vec3,vec2,smoothstep,mix,attribute,texture,uv,normalGeometry,diffuseColor} from 'three/tsl'
 import {irradiance} from './radiance.js'
 import {grain} from './optics.js'
 export const c=(col,gain=1)=>new T.Color(col).multiplyScalar(gain)
@@ -14,27 +15,52 @@ export function mesh(parent,geo,mat,x=0,y=0,z=0){
   return obj
 }
 export const material=(color,gain=1)=>new T.MeshBasicMaterial({color:c(color,gain)})
-const unit=new T.BoxGeometry(),shell=new T.MeshBasicNodeMaterial()
-// Vertical runoff, aggregate and warm bounce at the booth entrance.
-const surface=vec2(positionWorld.x.add(positionWorld.z),positionWorld.y.add(positionWorld.z.mul(normalWorld.y)))
-const runoff=grain(surface.mul(vec2(.19,.021))).a
-const patina=grain(surface.mul(.095)),speck=grain(surface.mul(.37))
+const unit=new T.BoxGeometry(),shell=new T.MeshStandardNodeMaterial()
+// Local box charts keep their metre scale through the instance transform.
+// Width, height and depth travel with each piece, even on the moving train.
+const extent=attribute('extent','vec4'),axis=normalGeometry.abs()
+const size=vec2(mix(extent.x,extent.z,axis.x),mix(extent.y,extent.z,axis.y)).abs()
+const chart=uv().mul(size)
+const st=chart.add(vec2(extent.w.fract(),extent.w.fract().mul(3.82)))
+const kind=extent.w.floor()
+const metal=kind.equal(1).toFloat(),wood=kind.equal(2).toFloat(),paint=kind.equal(3).toFloat()
+const stone=texture(finishMap('cast'),st.mul(1.35))
+const brush=texture(finishMap('brush'),st.mul(2.65))
+const oak=texture(finishMap('oak'),st.mul(vec2(.97,1.44)))
+const coat=texture(finishMap('paint'),st.mul(2.3))
+const pack=mix(mix(mix(stone,brush,metal),oak,wood),coat,paint)
+// Taper the edge roll on distant and thin pieces to prevent sparkles.
+const footprint=chart.fwidth().max(.00001)
+const rim=smoothstep(vec2(0),vec2(.0037),size.sub(chart)).oneMinus()
+  .sub(smoothstep(vec2(0),vec2(.0037),chart).oneMinus()).mul(smoothstep(.001,.008,footprint).oneMinus())
+const runoff=grain(st.mul(vec2(.19,.021))).a
+const patina=grain(st.mul(.095)),speck=grain(st.mul(.37))
 const weather=patina.a.mul(.52).add(runoff.mul(.84),patina.b.mul(.17),speck.g.mul(.17),.134)
 const level=smoothstep(.04,.62,positionWorld.y).mul(.6).add(.4)
 const bounce=irradiance()
 const incident=bounce.rgb.mul(2.37).add(vec3(.44,.52,.62)).mul(bounce.a.mul(.71).add(.29))
-shell.colorNode=vec3(1).mul(normalWorld.y.mul(.28).add(normalWorld.x.mul(.18)).add(.82))
-  .mul(weather,level,incident.min(2.18))
-  .mul(mix(vec3(1),vec3(1.32,.97,.71),smoothstep(2,6,positionWorld.x.negate()).mul(smoothstep(2,6,positionWorld.y).oneMinus())))
+const wash=mix(vec3(1),vec3(1.32,.97,.71),smoothstep(2,6,positionWorld.x.negate()).mul(smoothstep(2,6,positionWorld.y).oneMinus()))
+shell.colorNode=wash.mul(weather,level,pack.a.mul(.91).add(.348),.56)
+shell.normalNode=unpackNormal(pack,.85,rim.mul(.34))
+shell.roughnessNode=pack.b.add(runoff.mul(.174)).sub(normalWorld.y.max(0).mul(.115)).clamp(.19,.93)
+shell.metalnessNode=metal.mul(.52).add(paint.mul(.061))
+shell.emissiveNode=diffuseColor.rgb.mul(incident.min(2.18),normalWorld.y.mul(.21).add(normalWorld.x.mul(.17),.86),1.52)
+shell.userData.finish='metric box charts'
+const metals=new Set([0xc58b49,0x354146,0xa7b3b6,0x8b8777,0x526169,0x89999c,0x657379,0xa08769,0x7d7560,0x485259,0x659087,0x485466])
+const woods=new Set([0x69402b,0x452619,0x473223,0x8f603b,0xb9804b,0x996237,0x534632,0x714e38,0x513524,0x702e1e,0x422720,0x352922])
 export function builder(parent){
-  const matrices=[],colors=[],obj=new T.Object3D()
+  const matrices=[],colors=[],sizes=[],obj=new T.Object3D()
   function box(x,y,z,w,h,d,col,gain=1,ry=0,rz=0){
+    const finish=metals.has(col)?1:woods.has(col)?2:Math.min(w,h,d)<.18?3:0
+    sizes.push(w,h,d,finish+((matrices.length*89+13)%997)/998)
     obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(0,ry,rz)
     obj.updateMatrix()
     matrices.push(obj.matrix.clone());colors.push(c(col,gain))
   }
   function finish(){
-    const blocks=new T.InstancedMesh(unit,shell,matrices.length)
+    const cube=unit.clone()
+    cube.setAttribute('extent',new T.InstancedBufferAttribute(new Float32Array(sizes),4))
+    const blocks=new T.InstancedMesh(cube,shell,matrices.length)
     matrices.forEach((m,i)=>{blocks.setMatrixAt(i,m);blocks.setColorAt(i,colors[i])})
     parent.add(blocks)
     return blocks

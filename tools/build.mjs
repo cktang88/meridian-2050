@@ -13,10 +13,16 @@ await writeFile('dist/.nojekyll','')
 
 // Serve an independent comparison page. These files are never requested
 // by the scene, including in the self-contained build.
-await mkdir('dist/review',{recursive:true})
-const {shots}=JSON.parse(await readFile('studies/capture.json','utf8'))
-for(const file of ['comparison.json','capture.json','target.png',...shots.map(s=>s.id+'.jpg')]){
-  if(!/^[a-z0-9-]+\.(jpg|png|json)$/.test(file))throw Error('Unexpected study path')
-  await copyFile('studies/'+file,'dist/review/'+file)
+const pages=[['','City archive'],['shops','Shopfronts'],['people','People']]
+for(const [name,title] of pages){
+  const folder='studies/'+name,dest='dist/review/'+name,root=name?'../':'./'
+  await mkdir(dest,{recursive:true})
+  const {shots}=JSON.parse(await readFile(folder+'/capture.json','utf8'))
+  for(const file of ['comparison.json','capture.json','target.png',...shots.map(s=>s.id+'.jpg')]){
+    if(!/^[a-z0-9-]+\.(jpg|png|json)$/.test(file))throw Error('Unexpected study path')
+    await copyFile(folder+'/'+file,dest+'/'+file)
+  }
+  if(name==='people')await copyFile(folder+'/previous.jpg',dest+'/previous.jpg')
+  const menu=pages.map(([slug,label])=>slug===name?'<strong>'+label+'</strong>':'<a href="'+root+(slug?slug+'/':'')+'">'+label+'</a>')
+  await compare(dest,'<nav><a href="'+root+'../">Explore the plaza</a>'+menu.join('')+'</nav>',title)
 }
-await compare('dist/review')

@@ -1,3 +1,4 @@
+import {mapped} from './finishes.js'
 import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {builder,group,mesh,glow,canvasMap} from './build.js'
@@ -22,7 +23,7 @@ export function foundry(root){
     add(new T.TorusGeometry(r,w,7,42).translate(x,y,z),color)
   }
   function build(){
-    mesh(root,mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.21}))
+    mesh(root,mergeGeometries(parts),mapped('brush',{vertexColors:true,roughness:.36,metalness:.21}))
   }
   return {pipe,rim,build}
 }
