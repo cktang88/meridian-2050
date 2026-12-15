@@ -42,7 +42,7 @@ export function station(scene){
     if(i%5===0)b(-5.985,6.64,z,.049,2.85,.12,lit,r()*.7)
   }
   for(let y of [5.15,8.35,9.31])b(-5.86,y,-4,.37,.15,17.38,steel)
-  for(let i=0;i<5;i++){
+  for(let i=1;i<5;i++){
     const z=4-i*3.6
     b(-8.63,2,z,3.9,4,3.52,0x462919)
     b(-6.59,2,z,.16,3.91,3.43,lit,.82)

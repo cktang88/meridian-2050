@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {positionWorld,normalWorld,vec3,vec2,smoothstep,mix} from 'three/tsl'
+import {irradiance} from './radiance.js'
 import {grain} from './optics.js'
 export const c=(col,gain=1)=>new T.Color(col).multiplyScalar(gain)
 export function group(parent,x=0,y=0,z=0){
@@ -20,8 +21,10 @@ const runoff=grain(surface.mul(vec2(.19,.021))).a
 const patina=grain(surface.mul(.095)),speck=grain(surface.mul(.37))
 const weather=patina.a.mul(.52).add(runoff.mul(.84),patina.b.mul(.17),speck.g.mul(.17),.134)
 const level=smoothstep(.04,.62,positionWorld.y).mul(.6).add(.4)
+const bounce=irradiance()
+const incident=bounce.rgb.mul(2.37).add(vec3(.44,.52,.62)).mul(bounce.a.mul(.71).add(.29))
 shell.colorNode=vec3(1).mul(normalWorld.y.mul(.28).add(normalWorld.x.mul(.18)).add(.82))
-  .mul(weather,level)
+  .mul(weather,level,incident.min(2.18))
   .mul(mix(vec3(1),vec3(1.32,.97,.71),smoothstep(2,6,positionWorld.x.negate()).mul(smoothstep(2,6,positionWorld.y).oneMinus())))
 export function builder(parent){
   const matrices=[],colors=[],obj=new T.Object3D()

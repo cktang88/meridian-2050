@@ -4,6 +4,7 @@ const read=file=>readFileSync('dist/'+file)
 const data=(file,type)=>'data:'+type+';base64,'+read(file).toString('base64')
 const assets=['scan.glb',...readdirSync('dist/people').filter(f=>f.endsWith('.glb')).map(f=>'people/'+f)]
 const table=Object.fromEntries(assets.map(f=>['./'+f,data(f,'model/gltf-binary')]))
+table['./light.bin']=data('light.bin','application/octet-stream')
 const html=read('index.html').toString()
   .replace(/<script [^>]*src="\.\/(assets\/[^"]+.js)"><\/script>/,(_,file)=>
     '<script type="module">window.meridianAssets='+JSON.stringify(table)+';\n'+read(file).toString().replaceAll('</script','<\\/script')+'</script>')

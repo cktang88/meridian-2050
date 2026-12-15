@@ -125,6 +125,7 @@ export function transit(scene,profiles){
   }
   finish()
   const train=group(guide,0,5.64,0)
+  train.userData.mobile=true
   const carriage=builder(train),b=carriage.box
   for(let i=-3;i<=3;i++){
     const x=i*10.34

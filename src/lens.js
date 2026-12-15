@@ -24,7 +24,7 @@ export async function presence(parent){
     return key.pow(2).mul(.67).add(edge.mul(1.06),.033,brush.mul(.17),attention.mul(.24)).mul(smoothstep(-3.95,-1.34,p.y))
   })()
   mat.colorNode=vec3(.018,.092,.118).add(vec3(.133,1.24,1.68).mul(strength,ripple,pattern.mul(.86).add(.41)))
-  mat.opacityNode=smoothstep(-3.9,-1.27,p.y).mul(.932).add(.014)
+  mat.opacityNode=smoothstep(-3.9,-1.27,p.y).mul(.952).add(.014)
   mesh(portrait,scan.geometry,mat).renderOrder=1
   const sampler=new MeshSurfaceSampler(scan).setRandomGenerator(rand).build()
   const a=[],j=[],colors=[],pt=new T.Vector3(),nm=new T.Vector3()
@@ -43,7 +43,7 @@ export async function presence(parent){
   const dust=new T.PointsNodeMaterial({blending:T.AdditiveBlending,depthWrite:false,transparent:true})
   const drift=attribute('drift','vec3'),wave=drift.y.add(clock.mul(.65))
   dust.positionNode=p.add(vec3(sin(wave),cos(wave.mul(1.7)).mul(.58),drift.z.negate().mul(1.55)).mul(drift.x,attention.add(1)))
-  dust.colorNode=vec3(.17,.94,1.27).mul(attribute('light','float'),sin(wave.mul(5)).mul(.37).add(.66),smoothstep(-4,-1.8,p.y))
+  dust.colorNode=vec3(.097,.58,.79).mul(attribute('light','float'),sin(wave.mul(5)).mul(.37).add(.66),smoothstep(-4,-1.8,p.y))
   const particles=new T.Points(cloud,dust)
   particles.renderOrder=2;portrait.add(particles)
   glow(parent,3.75,3.55,-1,10,10,aqua,.24)
@@ -80,8 +80,32 @@ export function rain(scene){
   const s=attribute('seed','vec2')
   const h=fract(positionLocal.y.sub(clock.mul(s.x.mul(4).add(9))).div(21)).mul(21)
   mat.positionNode=vec3(positionLocal.x.add(h.mul(.106),s.y.mul(.014)),h.add(s.y.mul(.138)),positionLocal.z)
-  mat.colorNode=vec3(.39,.71,.9);mat.opacityNode=s.x.pow(3).mul(.123)
+  const canopy=smoothstep(-4.78,-4.32,positionLocal.x).mul(smoothstep(6.88,7.21,positionLocal.x).oneMinus())
+  const lower=smoothstep(3.79,4.24,h)
+  const warm=smoothstep(.4,5.4,positionLocal.x.negate())
+  mat.colorNode=mix(vec3(.37,.68,.87),vec3(1,.42,.13),warm)
+  mat.opacityNode=s.x.pow(3).mul(.193,mix(canopy,1,lower))
   scene.add(new T.LineSegments(geometry,mat))
+  // The bent gutter spills at the panel joints. Free fall accelerates.
+  const runoff=[],timing=[]
+  for(let i=0;i<1310;i++){
+    const z=[6.27,2.54,-.93,-4.4,-11.56][i%5]+(rand()-.5)**3*1.4
+    const x=-4.37+(rand()-.5)*.11
+    const f=rand(),length=.022+rand()*.16
+    runoff.push(x,4,z,x,4,z);timing.push(f,0,f,length)
+  }
+  const geom=new T.BufferGeometry()
+  geom.setAttribute('position',new T.Float32BufferAttribute(runoff,3))
+  geom.setAttribute('timeLength',new T.Float32BufferAttribute(timing,2))
+  const m=new T.LineBasicNodeMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false})
+  const a0=attribute('timeLength','vec2'),age=fract(clock.mul(1.093).add(a0.x))
+  const fall=age.mul(age).mul(4)
+  m.positionNode=positionLocal.add(vec3(fall.mul(.036),fall.negate().add(age.mul(a0.y)),0))
+  m.colorNode=vec3(1,.51,.18)
+  m.opacityNode=sin(a0.x.mul(383)).abs().pow(2).mul(.24)
+  const gutter=new T.LineSegments(geom,m)
+  gutter.frustumCulled=false
+  scene.add(gutter)
 }
 
 export function path(parent){
@@ -104,8 +128,8 @@ export function path(parent){
       const cover=ease(z,-15,-8)*(1-ease(z,-3.5,4))
       const x=Math.sin((z+4.5)*-.265)*.72*(1-shelter.value)-shelter.value*cover*2.86
       let bend=0
-      for(const {obj,speed,sign} of walkers){
-        const dz=obj.position.z-z
+      for(const {obj,speed,sign,vz=0} of walkers){
+        const dz=obj.position.z+vz*1.6-z
         if(Math.abs(dz)>3)continue
         const dx=x-.5-obj.position.x-speed*sign*1.6
         bend+=1.19*Math.tanh(dx*3)*Math.exp(-dx*dx*.76-dz*dz*.51)

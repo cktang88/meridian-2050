@@ -1,5 +1,7 @@
 import * as T from 'three/webgpu'
-import {positionWorld,positionView,cameraPosition,screenUV,uniform,float,vec2,vec3,vec4,fract,smoothstep,mix,texture,reflector,exp,sin,floor,fog,pass,dot,max,abs,Fn} from 'three/tsl'
+import {positionWorld,positionView,cameraPosition,screenUV,uniform,float,vec2,vec3,vec4,fract,smoothstep,mix,texture,reflector,exp,sin,floor,fog,pass,dot,max,abs,Fn,Loop,getViewPosition} from 'three/tsl'
+import {irradiance} from './radiance.js'
+import {ao} from 'three/addons/tsl/display/GTAONode.js'
 import {bloom} from 'three/addons/tsl/display/BloomNode.js'
 
 export const clock=uniform(0),virtual=uniform(0)
@@ -56,7 +58,11 @@ export function wetPlaza(scene){
     const rain=grain(p.mul(.163)),fine=grain(p.mul(.43))
     const cracks=abs(fract(p.mul(vec2(.55,.82))).sub(.5))
     const edge=smoothstep(.492,.5,max(cracks.x,cracks.y))
-    const dry=smoothstep(.38,.64,grain(p.mul(.068)).a.mul(.72).add(rain.a.mul(.28)))
+    const worn=grain(p.mul(vec2(.074,.024))).a
+    const repair=abs(p.x.add(1.29).add(p.y.mul(.09))).add(worn.mul(.21))
+    const trench=smoothstep(.36,.392,repair).oneMinus()
+    const trail=exp(abs(p.x.add(2.44)).mul(-1.62)).add(exp(abs(p.x.sub(1.39)).mul(-1.24)))
+    const dry=smoothstep(.36,.64,grain(p.mul(.068)).a.mul(.72).add(rain.a.mul(.28),trench.mul(.104)).sub(trail.mul(.052)))
     const aggregate=rain.rg.add(fine.rg.mul(.6)).sub(.8)
     // Each wet cell gets its own impact position and capillary ring phase.
     const cells=p.mul(2.8),rand=grain(floor(cells).add(.5).div(512))
@@ -72,11 +78,19 @@ export function wetPlaza(scene){
     const grit=grain(p.mul(.82)).b
     const spots=smoothstep(.76,.89,rain.g.mul(.67).add(grit.mul(.33)))
     const sidewalk=smoothstep(2.8,5,p.x.negate())
+    // The utility patch cuts across the defunct freight boundary. Aggregate
+    // and salt eat holes in the surviving paint on the old stone.
+    const seam=smoothstep(.004,.039,abs(repair.sub(.377))).oneMinus()
+    const border=abs(p.x.add(3.08).sub(p.y.mul(.018)))
+    const lane=smoothstep(.037,.049,abs(border.sub(.102))).oneMinus()
+    const marks=lane.mul(smoothstep(.21,.227,fract(p.y.mul(.54))),smoothstep(.51,.84,grit.mul(.53).add(worn.mul(.47))),trench.oneMinus(),virtual.oneMinus())
     const ground=mix(vec3(.008,.013,.017),vec3(.044,.019,.007),sidewalk)
-      .mul(dry.add(.19)).mul(fine.b.add(.45)).add(spots.mul(.048))
+      .mul(dry.add(.19)).mul(fine.b.add(.45)).add(spots.mul(.048),marks.mul(vec3(.35,.206,.068)),trench.mul(fine.g,.019))
     const gauge=abs(fract(p.x.mul(11)).sub(.5))
     const inlay=smoothstep(.18,.2,p.x.add(4.47).abs()).oneMinus().mul(smoothstep(.09,.17,gauge).oneMinus(),smoothstep(.2,.52,fine.b))
-    const wet=mirror.rgb.mul(spec).add(ground).mul(edge.mul(-.81).add(1))
+    const gi=irradiance()
+    const indirect=gi.rgb.mul(dry.mul(.104).add(.029),grit.mul(.63).add(.62),virtual.oneMinus())
+    const wet=mirror.rgb.mul(spec).add(ground,indirect).mul(edge.mul(-.82).mul(trench.oneMinus()).add(1),seam.mul(-.84).add(1),gi.a.mul(.61).add(.39))
     const pool=exp(p.sub(vec2(3.55,0)).length().sub(2.1).abs().mul(-1.74))
     const spill=vec3(.009,.059,.067).mul(pool,virtual.oneMinus(),grit.add(.32))
     return wet.add(spill,vec3(.28,.135,.027).mul(inlay,virtual.oneMinus()))
@@ -89,11 +103,46 @@ export function wetPlaza(scene){
 }
 export function pipeline(renderer,scene,camera){
   const post=new T.PostProcessing(renderer)
-  const color=pass(scene,camera).getTextureNode()
-  const halo=bloom(color,.42,.56,.69)
-  const xy=screenUV.sub(.5)
-  const film=grain(screenUV.mul(vec2(2.4,1.6)).add(fract(clock.mul(3.71)))).r.sub(.5)
-  const hdr=color.rgb.add(halo.rgb).mul(float(1.12).sub(dot(xy,xy).mul(1.17)))
-  post.outputNode=vec4(hdr.mul(film.mul(.17).add(1)).add(film.mul(.003)).max(0),1)
+  const view=pass(scene,camera)
+  const color=view.getTextureNode('output')
+  const occlusion=ao(view.getTextureNode('depth'),null,camera)
+  occlusion.radius.value=.62
+  occlusion.thickness.value=.37
+  occlusion.resolutionScale=.64
+  occlusion.samples.value=12
+  occlusion.scale.value=1.55
+  const halo=bloom(color,.37,.69,.72)
+  const xy=screenUV.sub(.5),r2=dot(xy,xy)
+  // Mild action-camera barrel distortion, with the three colour planes
+  // registering slightly differently near the edges of the lens.
+  const sample=xy.mul(r2.mul(.27).add(.865)).add(.5)
+  const fringe=xy.mul(r2,.0048)
+  const lens=vec3(color.sample(sample.add(fringe)).r,color.sample(sample).g,color.sample(sample.sub(fringe)).b)
+  // Integrate local radiance up to the nearest depth surface. Jitter within
+  // each segment so narrow hot spots do not form contour bands.
+  const invProjection=uniform(camera.projectionMatrixInverse),pose=uniform(camera.matrixWorld)
+  const fogLight=Fn(()=>{
+    const depth=view.getTextureNode('depth').sample(sample).r
+    const ray=getViewPosition(sample,depth,invProjection)
+    const length=ray.length().min(27)
+    const stride=pose.mul(vec4(ray.normalize(),0)).xyz.mul(length.div(10))
+    const jitter=grain(screenUV.mul(vec2(2.7,1.71))).b
+    const p=pose.element(3).xyz.add(stride.mul(jitter)).toVar()
+    const L=vec3(0).toVar()
+    Loop(10,()=>{
+      const light=irradiance(p)
+      const haze=grain(p.xz.add(p.y.mul(.32)).mul(.031).add(clock.mul(.0043))).a
+      const density=smoothstep(.25,.74,haze).mul(.82).add(.18)
+      const warm=light.rgb.mul(light.rgb).mul(.39)
+      L.addAssign(warm.mul(density,light.a))
+      p.addAssign(stride)
+    })
+    return L.mul(length,.00192,virtual.oneMinus())
+  })()
+  const contact=occlusion.getTextureNode().sample(sample).r.mul(.78).add(.22)
+  const glare=halo.getTextureNode().sample(sample).rgb
+  const film=grain(screenUV.mul(vec2(3.4,2.3)).add(fract(clock.mul(3.71)))).r.sub(.5)
+  const hdr=lens.mul(contact).add(glare,fogLight).mul(float(1.06).sub(r2.mul(1.24)))
+  post.outputNode=vec4(hdr.mul(film.mul(.127).add(1)).add(film.mul(.0024)).max(0),1)
   return post
 }
