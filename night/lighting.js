@@ -1,3 +1,4 @@
+import { TimberMaterial } from './scattering.js'
 import { poles as run } from './calibration.js'
 import { timber, cloudCover } from './survey.js'
 import { uv } from 'three/tsl'
@@ -70,7 +71,7 @@ export function sky() {
     .add(texture(noiseTex, p.mul(3.9)).r.mul(0.25))
     .add(texture(noiseTex, p.mul(13)).r.mul(0.17))
   const cloud = cloudCover(ray, seconds, smoothstep(0.484, 0.708, field)).mul(smoothstep(0.02, 0.12, alt))
-  const base = mix(vec3(0.02, 0.024, 0.041), vec3(0.016, 0.019, 0.027), smoothstep(0.01, 0.65, alt))
+  const base = mix(vec3(0.02, 0.024, 0.041), vec3(0.019, 0.024, 0.031), smoothstep(0.01, 0.65, alt))
   // Forward scattering persists when the lamp is just beyond the lens.
   const lightRay = vec3(2.86, 8.61, -11.45).sub(cameraPosition)
   const alignment = dot(ray, normalize(lightRay)).max(0)
@@ -80,14 +81,14 @@ export function sky() {
     .add(alignment.pow(97).mul(0.29))
     .add(alignment.pow(830).mul(0.42))
   m.colorNode = base
-    .add(vec3(0.145, 0.132, 0.126).mul(cloud))
-    .add(vec3(0.8, 0.74, 1.04).mul(aureole).mul(lightRay.length().div(27).oneMinus().max(0)))
+    .add(vec3(0.135, 0.124, 0.109).mul(cloud))
+    .add(vec3(0.72, 0.725, 0.984).mul(aureole).mul(lightRay.length().div(27).oneMinus().max(0)))
   const o = mesh(new T.SphereGeometry(178, 44, 28), m, 0, 0, 0)
   o.castShadow = o.receiveShadow = false
   o.renderOrder = 1
   o.onBeforeRender = (_, s, c) => o.position.copy(c.position)
-  scene.fog = new T.FogExp2(0x1d2025, 0.007)
-  scene.add(new T.HemisphereLight(0xa0b2da, 0xe7bc97, 0.203))
+  scene.fog = new T.FogExp2(0x232839, 0.0055)
+  scene.add(new T.HemisphereLight(0xa0b2da, 0xe7bc97, 0.11))
   // HDR radiance for off-screen paint and glazing reflections
   let w = 512,
     h = 256,
@@ -106,7 +107,7 @@ export function sky() {
   env.mapping = T.EquirectangularReflectionMapping
   env.needsUpdate = true
   scene.environment = env
-  scene.environmentIntensity = 0.21
+  scene.environmentIntensity = 0.157
 }
 function wood() {
   const c = document.createElement('canvas')
@@ -131,17 +132,77 @@ function wood() {
   map.repeat.y = 3
   let bumpMap = map.clone()
   bumpMap.colorSpace = T.NoColorSpace
-  const m = new T.MeshStandardNodeMaterial({ roughness: 0.82, bumpMap, bumpScale: 0.024 })
+  const m = new TimberMaterial({ roughness: 0.82, bumpMap, bumpScale: 0.027 })
+  const angle = uv().x.mul(6.283185)
+  const drift = angle
+    .mul(4)
+    .add(uv().y.mul(39))
+    .sin()
+    .mul(0.024)
+    .add(
+      texture(timber, uv().mul(vec2(5, 0.36)))
+        .r.sub(0.5)
+        .mul(0.079),
+    )
+  m.fibre = vec3(angle.cos().mul(drift), 1, angle.sin().negate().mul(drift))
   const grooves = texture(timber, uv().mul(vec2(22, 2.4))).r
   const cells = texture(timber, uv().mul(vec2(11, 1.67))).r
   const band = texture(map, uv().mul(vec2(2.8, 0.57))).r
   m.colorNode = texture(map, uv().mul(vec2(0.87, 2.5)))
     .rgb.mul(band.mul(2.38).add(0.58))
-    .mul(grooves.sub(0.5).mul(3.2).add(0.96).max(0.14))
-    .mul(cells.mul(1.24).add(0.29))
+    .mul(grooves.sub(0.5).mul(4.32).add(0.96).max(0.14))
+    .mul(cells.mul(1.37).add(0.31))
+    .mul(vec3(0.62, 0.73, 0.99))
     .mul(smoothstep(0, 0.099, uv().y).mul(0.46).add(0.54))
   m.roughnessNode = cells.mul(0.35).add(0.54)
   return m
+}
+// Irregular growth and longitudinal checking at roughly centimetre spacing
+// on poles that can be viewed at arm's length. The fibre field follows the
+// long axis, with mineral stain and compression around branch collars.
+function taperedPole(x, z, lean, height, material, group, seed) {
+  const random = rng(seed + 471)
+  const columns = 68,
+    rows = 180
+  const geo = new T.CylinderGeometry(0.091, 0.134, height, columns, rows)
+  const pos = geo.getAttribute('position')
+  const knots = Array.from({ length: 13 }, () => [
+    random() * 6.283,
+    random() * height,
+    random() * 0.008 + 0.003,
+  ])
+  const stains = new Float32Array(pos.count * 3).fill(1)
+  for (let j = 0; j <= rows; j++)
+    for (let k = 0; k <= columns; k++) {
+      const index = j * (columns + 1) + k
+      const angle = (k * 2 * Math.PI) / columns,
+        y = pos.getY(index) + height / 2
+      let offset =
+        0.0017 * Math.sin(angle * 5 + y * 0.98) +
+        0.00076 * Math.sin(angle * 19 - y * 2.7) +
+        0.00065 * Math.cos(angle * 31 + y * 1.81)
+      let tone = 1 + 0.074 * Math.cos(angle * 19 - y * 2.7)
+      for (const [arc, level, h] of knots) {
+        const radial = 2 * Math.sin(0.5 * (arc - angle)) * 0.118
+        const d = (radial / 0.023) ** 2 + ((level - y) / 0.054) ** 2
+        if (d > 12) continue
+        offset += h * Math.exp(-d * 0.75)
+        tone *= 1 - 0.52 * Math.exp(-d) + 0.15 * Math.exp(-d * 0.25) * Math.cos(d * 6)
+      }
+      pos.setXYZ(
+        index,
+        pos.getX(index) + Math.sin(angle) * offset + (lean * y) / height,
+        pos.getY(index),
+        pos.getZ(index) + Math.cos(angle) * offset + 0.004 * Math.sin(2 * y),
+      )
+      stains.fill(tone, index * 3, index * 3 + 3)
+    }
+  for (let i = (columns + 1) * (rows + 1); i < pos.count; i++) {
+    pos.setX(i, pos.getX(i) + (pos.getY(i) > 0 ? lean : 0))
+  }
+  geo.computeVertexNormals()
+  geo.setAttribute('color', new T.BufferAttribute(stains, 3))
+  mesh(geo, material, x, height / 2, z, group)
 }
 export const lights = []
 export function utilities() {
@@ -154,21 +215,42 @@ export function utilities() {
   for (let i = 0; i < run.length; i++) {
     const [x, z, arm, height] = run[i],
       lift = height - 7.26
-    const lean = i === 4 ? -0.112 : i === 3 ? 0.17 : 0
-    rod([x, 0, z], [x + lean, 8.86 + lift, z], 0.137, pole, 0.086, 24, group)
+    const lean = i === 4 ? -0.067 : i === 3 ? 0.17 : 0
+    pole.vertexColors = true
+    taperedPole(x, z, lean, 8.86 + lift, pole, group, i)
     block(x, z, 0.33, 0.33)
-    for (let dy of [5.36, 5.51, 6.86, 7.23, 8.24])
-      rod([x, dy + lift, z], [x, dy + 0.044 + lift, z], 0.119, steel, 0.119, 12, group)
+    for (let dy of [5.36, 5.51, 6.86, 7.23, 8.24]) {
+      const station = x + (lean * (dy + lift)) / (8.86 + lift)
+      const radius = 0.14 - (0.043 * (dy + lift)) / (8.86 + lift)
+      rod([station, dy + lift, z], [station, dy + 0.031 + lift, z], radius, steel, radius, 24, group)
+      rod(
+        [station, dy + lift + 0.014, z + radius - 0.01],
+        [station, dy + lift + 0.014, z + radius + 0.017],
+        0.014,
+        steel,
+        0.012,
+        6,
+        group,
+      )
+    }
     const path = new T.CatmullRomCurve3(
       [
-        [x, 6.78, z],
+        [x + lean * 0.75, 6.78, z],
         [x * 0.68 + arm * 0.32, 7.03, z],
         [x * 0.28 + arm * 0.72, 7.28, z],
         [arm, 7.33, z],
       ].map((a) => new T.Vector3(a[0], a[1] + lift, a[2])),
     )
-    mesh(new T.TubeGeometry(path, 12, 0.039, 8, false), steel, 0, 0, 0, group)
-    rod([x, 6.49 + lift, z], [x * 0.28 + arm * 0.72, 7.26 + lift, z], 0.017, steel, 0.017, 6, group)
+    mesh(new T.TubeGeometry(path, 12, 0.027, 8, false), steel, 0, 0, 0, group)
+    rod(
+      [x + lean * 0.72, 6.49 + lift, z],
+      [x * 0.28 + arm * 0.72, 7.26 + lift, z],
+      0.011,
+      steel,
+      0.011,
+      6,
+      group,
+    )
     if (i < run.length - 1 && i !== 4 && i !== 3)
       for (let [h, a] of [
         [8.28, 0.49],
@@ -195,9 +277,9 @@ export function utilities() {
         ).castShadow = false
       }
     let shell = mesh(new T.SphereGeometry(1, 20, 12), steel, arm + 0.07, 7.339 + lift, z, group)
-    shell.scale.set(0.34, 0.097, 0.158)
+    shell.scale.set(0.248, 0.077, 0.134)
     let lens = mesh(new T.SphereGeometry(1, 16, 8), lamp, arm, 7.262 + lift, z, group)
-    lens.scale.set(0.149, 0.134, 0.135)
+    lens.scale.set(0.156, 0.162, 0.144)
     lens.castShadow = false
     lights.push([arm, 7.15 + lift, z])
   }
@@ -207,10 +289,10 @@ export function utilities() {
       [-17, 9.8 + d * 1.35, -14],
       [-8, 8.04 + d, -24],
       [-1, 5.82 + d, -32],
-      [6.19, 5.74 + d, -39.7],
+      [6.31, 5.74 + d, -39.7],
     ].map((a) => new T.Vector3(...a))
     mesh(
-      new T.TubeGeometry(new T.CatmullRomCurve3(pts), 32, 0.013, 5, false),
+      new T.TubeGeometry(new T.CatmullRomCurve3(pts), 32, 0.019, 6, false),
       cable,
       0,
       0,
@@ -219,7 +301,7 @@ export function utilities() {
     ).castShadow = false
   }
   // The lateral service drop terminates in the wood line on the west verge.
-  rod([-32, 0, -16], [-32, 13.7, -16], 0.19, pole, 0.098, 16, group)
+  taperedPole(-32, -16, 0, 13.7, pole, group, 9)
   const shellMat = mat(0x342f2b, 0.62),
     lid = mat(0x16171a, 0.66)
   for (const [x, z] of [
@@ -240,8 +322,8 @@ export function utilities() {
     block(x, z, 0.6, 0.66)
   }
   batch(group)
-  const fill = new T.PointLight(0xf9ffe1, 259, 16, 2)
-  fill.position.set(3.97, 5.21, -47.3)
+  const fill = new T.PointLight(0xf9ffe1, 205, 16, 2)
+  fill.position.set(3.97, 5.21, -50.6)
   scene.add(fill)
   // Additional luminaires across the side street and the bend.
   for (const [x, y, z] of [
@@ -260,11 +342,11 @@ export function utilities() {
   // Diffuse bounce from the lit road and soffits. Keep the pools broad and
   // low to avoid harsh secondary cast shadows on the opposite verge.
   for (const [x, y, z, color, I, radius] of [
-    [-7, 5.45, -19.7, 0xffe4ba, 113, 24],
-    [-5, 4, -50, 0xffeedc, 107, 24],
-    [11, 2.2, -32, 0xffa34c, 10, 10],
-    [11, 2.2, -51, 0xffac63, 19, 12],
-    [2.5, 2.3, -6.4, 0xffe5cb, 2.45, 7],
+    [-7, 5.45, -19.7, 0xffe4ba, 55, 24],
+    [-5, 4, -50, 0xffeedc, 66, 24],
+    [11, 2.2, -32, 0xffa34c, 3, 10],
+    [11, 2.2, -51, 0xffac63, 6, 12],
+    [2.5, 2.3, -6.4, 0xffe5cb, 0.62, 7],
   ]) {
     const bounce = new T.PointLight(color, I, radius, 1.92)
     bounce.position.set(x, y, z)
@@ -289,7 +371,7 @@ export function utilities() {
     spots.push(l)
   }
   for (let j = 0; j < 8; j++) {
-    const light = new T.PointLight(0xff9a42, 7.4, 6.5, 2)
+    const light = new T.PointLight(0xff9a42, 5.5, 6.5, 2)
     porch.push(light)
     scene.add(light)
   }
@@ -331,6 +413,6 @@ export function relight(camera, dt = 0) {
       const [x, y, z] = light.sourcePoint
       light.position.set(x - Math.sign(x) * 0.23, y, z)
     }
-    light.intensity = dt ? Math.min(7.4, light.intensity + 27 * dt) : 7.4
+    light.intensity = dt ? Math.min(5.5, light.intensity + 23 * dt) : 5.5
   }
 }

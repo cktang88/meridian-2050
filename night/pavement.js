@@ -152,8 +152,8 @@ export function pavement(m, tar, base, shade, grain) {
   const tread = smoothstep(0.05, 0.41, rut).oneMinus()
   const drain = smoothstep(3.51, 4.22, edge.add(variance.mul(0.48)))
   const dark = tar
-    ? pavementSignal().mul(patch.mul(1.22)).mul(drain.mul(-0.31).add(1)).mul(tread.mul(-0.07).add(1))
-    : patch.mul(0.91)
+    ? pavementSignal(true).mul(patch.mul(1.22)).mul(drain.mul(-0.31).add(1)).mul(tread.mul(-0.07).add(1))
+    : patch.mul(0.945).mul(pavementSignal(false))
   const mineral = variance
     .sub(tar ? 0.118 : 0.27)
     .mul(tar ? 0.31 : 0.94)
@@ -191,14 +191,19 @@ export function pavement(m, tar, base, shade, grain) {
       .add(1)
     // Exposed stones along the rolled lip and black silt at the asphalt join.
     const low = smoothstep(0.006, 0.019, positionWorld.y.add(salt.mul(0.012)))
-    const wear = mix(0.54, 1.22, low).mul(salt.mul(1.67).add(1))
+    const wear = mix(0.77, 1.39, low).mul(salt.mul(1.67).add(1))
     const saltLine = mix(1, wear, gutter)
     m.colorNode = m.colorNode
       .mul(saltLine)
-      .mul(vec3(1.18, 1.06, 0.854))
+      .mul(vec3(1.23, 1.061, 0.802))
       .mul(stain.sub(0.27).mul(0.65).add(1))
       .mul(mix(groove, seam, drip))
-      .mul(drain.mul(-0.33).add(1))
+      .mul(drain.mul(-0.29).add(1))
+    const ramp = smoothstep(3.7, 4.6, edge).mul(smoothstep(5.59, 6.05, edge).oneMinus())
+    const tire = world.y.add(4.44).abs().sub(0.83).abs()
+    const stainEdge = smoothstep(0.08, 0.52, tire.add(silt.mul(0.094)))
+    const apron = ramp.mul(smoothstep(1.79, 2.68, world.y.add(4.44).abs()).oneMinus())
+    m.colorNode = m.colorNode.mul(mix(1, stainEdge.mul(0.33).add(0.69), apron))
   }
   const surfaceNormal = vec3(chip.rg.add(fines.rg.sub(0.5).mul(0.68)), 0.995)
   m.normalNode = normalMap(surfaceNormal, vec2(tar ? 1.18 : 0.72))

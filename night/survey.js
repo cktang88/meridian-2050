@@ -11,7 +11,7 @@ const size = 1280,
 const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x))
 const fade = (x, l, h) => T.MathUtils.smoothstep(x, l, h)
 export let timber
-let road, weather, highCloud
+let road, weather, highCloud, driveway
 async function luma(src) {
   const image = new Image()
   image.src = src
@@ -66,6 +66,8 @@ export async function measure() {
   const near = average(ref, 3),
     local = average(ref, 23)
   const pavement = new Uint8Array(size * height).fill(128)
+  const concrete = new Uint8Array(size * height).fill(128)
+  const broad = average(ref, 52)
   const vapour = new Uint8Array(size * height)
   const fibres = new Uint8Array(32 * 768)
   for (let i = 0; i < fibres.length; i++) {
@@ -94,13 +96,24 @@ export async function measure() {
         )
         const confidence = fade(margin, 1, 25) * fade(local[i], 58, 99)
         const amplitude = 0.94 * (ref[i] - near[i]) + 0.84 * (near[i] - local[i])
-        pavement[i] = clamp(128 + confidence * amplitude * 2.43, 0, 255)
+        pavement[i] = clamp(128 + confidence * (amplitude * 2.94 + (local[i] - broad[i]) * 0.27), 0, 255)
+        // Sample only the unobstructed apron and remove the falloff across
+        // the pool of light. Keep the iron stains under the tire paths.
+        if (y > 742 && x > 780) {
+          const weight =
+            fade(x - 805 - (y - 740) * 1.079, 0, 27) *
+            fade(y, 742, 762) *
+            fade(1279 - x, 0, 22) *
+            fade(959 - y, 0, 13)
+          const residue = (ref[i] - near[i]) * 0.68 + (near[i] - local[i]) * 1.1 + (local[i] - broad[i]) * 1.7
+          concrete[i] = clamp(128 + weight * residue * 1.75, 0, 255)
+        }
       }
       if (y < 430) {
         const sample = (k) => near[y * size + clamp(k, 0, size - 1)]
         // Interpolate across the power pole, rejecting wires and lamp cores.
         const axis = 791 + y * 0.034
-        let v = near[i] * 0.87 + ref[i] * 0.13
+        let v = near[i] * 0.47 + ref[i] * 0.53
         const distance = Math.abs(x - axis)
         if (distance < 39) {
           const interp =
@@ -109,20 +122,33 @@ export async function measure() {
           v = interp + (v - interp) * fade(distance, 24, 39)
         }
         const haze = 67 * Math.exp(-((x - 591) ** 2 + y * y) / 76600)
-        const cloud = (v - 28 - haze) / 77
+        // Remove the fine suspended line where it crosses a bright cloud.
+        // Its 3D catenary is already present in the scene.
+        const wireY = 246 + 0.63 * x - 0.00054 * x * x
+        if (x < 333 && Math.abs(wireY - y) < 13 && y > 20) {
+          const under = near[(y + 12) * size + x],
+            over = near[(y - 12) * size + x]
+          v += (0.5 * (over + under) - v) * (1 - fade(Math.abs(y - wireY), 5, 13))
+        }
+        const skyConfidence = Math.min(
+          fade(Math.abs(x - 600), 7, 35) + 1 - fade(y, 311, 351),
+          fade(Math.hypot(x - 556, y - 385), 18, 57),
+        )
+        const clean = v * skyConfidence + (28 + 16 * (1 - fade(y, 308, 349))) * (1 - skyConfidence)
+        const cloud = (clean - 28 - haze) / 77
         vapour[i] = clamp(cloud) * 255
       }
     }
   // Fuse the higher angular resolution of the longer exposure into the
   // shared density field, excluding branches, lamp halos and pole silhouettes.
   const density = new Uint8Array(size * height * 2)
-  const sky = average(tight, 2)
+  const sky = average(tight, 1)
   for (let y = 0; y < 345; y++)
     for (let x = 0; x < size; x++) {
       const i = y * size + x
       const along = Math.hypot(x - 292, y - 247)
       const veil = 119 * Math.exp(-along / 39)
-      const bottom = x < 200 ? 278 : x < 400 ? 244 : x < 750 ? 326 : 191
+      const bottom = 278 - 34 * fade(x, 135, 203) + 82 * fade(x, 403, 485) - 135 * fade(x, 701, 779)
       const weight =
         fade(along, 75, 143) *
         fade(Math.abs(x - 394), 16, 40) *
@@ -131,7 +157,7 @@ export async function measure() {
         fade(bottom - y, 0, 43) *
         fade(x, 0, 88) *
         fade(y, 0, 75)
-      density[2 * i] = 255 * clamp((sky[i] - 18 - veil) / 112)
+      density[2 * i] = 255 * clamp((sky[i] - 25 - veil) / 108)
       density[2 * i + 1] = weight * 255
     }
   highCloud = new T.DataTexture(density, size, height, T.RGFormat)
@@ -139,6 +165,7 @@ export async function measure() {
   highCloud.needsUpdate = true
   weather = field(vapour, size, height)
   road = field(pavement, size, height)
+  driveway = field(concrete, size, height)
 }
 
 function bearing(v, { yaw: yawAngle, pitch: pitchAngle, focal } = roadLens) {
@@ -154,8 +181,8 @@ function bearing(v, { yaw: yawAngle, pitch: pitchAngle, focal } = roadLens) {
     .div(depth)
     .add(0.5)
 }
-export function pavementSignal() {
-  const sample = texture(road, bearing(positionWorld.sub(vec3(...eye)))).r
+export function pavementSignal(tar) {
+  const sample = texture(tar ? road : driveway, bearing(positionWorld.sub(vec3(...eye)))).r
   return sample.sub(0.502).mul(1.91).add(1).max(0.32)
 }
 export function cloudCover(ray, t, procedural) {
@@ -163,7 +190,7 @@ export function cloudCover(ray, t, procedural) {
   const q = bearing(wind)
   const top = smoothstep(0, 0.043, q.y),
     side = smoothstep(0, 0.12, q.x.min(q.x.oneMinus()))
-  const valid = top.mul(side).mul(smoothstep(0.327, 0.392, q.y).oneMinus())
+  const valid = top.mul(side).mul(smoothstep(0.365, 0.425, q.y).oneMinus())
   const tele = texture(highCloud, bearing(wind, teleLens))
   const density = mix(texture(weather, q).r, tele.r, tele.g.mul(0.88))
   return mix(procedural.mul(0.63), density.mul(0.96).add(procedural.mul(0.09)), valid)

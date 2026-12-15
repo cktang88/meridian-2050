@@ -5,7 +5,7 @@ import { referenceCamera, wide, tight, poles } from './calibration.js'
 import { PerspectiveCamera, Vector3 } from 'three/webgpu'
 import { walk } from './walk.js'
 import { block, solids } from './world.js'
-import { groundLevel, vergeOffset } from './terrain.js'
+import { groundLevel, vergeOffset, westOffset, turfDrop } from './terrain.js'
 import { fleet } from './cars.js'
 
 function harness() {
@@ -94,4 +94,61 @@ test('Both photo lenses place the three main streetlights within five pixels of 
       assert.ok(error < 5, `${key} light ${i + 1}: ${error.toFixed(2)}px`)
     }
   }
+})
+
+test('Rolled curbs lower the turf at the road and meet the sidewalk at full height', () => {
+  for (const [side, z] of [
+    [1, -31],
+    [-1, -41],
+  ]) {
+    const x = side * (4.575 - (side === 1 ? vergeOffset(z) : westOffset(z)))
+    assert.ok(turfDrop(x, z) > 0.05)
+    assert.equal(turfDrop(side * 6.125, z), 0)
+    assert.equal(turfDrop(x, z + 1), 0)
+    assert.ok(turfDrop(x, z + 0.5) < turfDrop(x, z))
+  }
+  assert.equal(turfDrop(4.45, -7.6), 0)
+  assert.equal(turfDrop(-4.575, -19), 0)
+})
+
+test('Baked HDR probes are independent and the ground chart covers 32 by 115.2 metres at 10 cm', () => {
+  function png(name, width, height, channels = 2) {
+    const bytes = readFileSync(new URL('./bake/' + name + '.png', import.meta.url))
+    assert.equal(bytes.readUInt32BE(0), 0x89504e47)
+    assert.equal(bytes.readUInt32BE(16), width)
+    assert.equal(bytes.readUInt32BE(20), height)
+    assert.equal(bytes[24], 8)
+    assert.equal(bytes[25], channels)
+    return bytes
+  }
+  assert.ok(!png('probe0', 512, 256).equals(png('probe1', 512, 256)))
+  png('grade', 320, 1152)
+  png('irradiance', 56 * 6, 14 * 184)
+  png('visibility', 256, poles.length * 256, 0)
+})
+
+test('The inspection route turns thirty degrees either way and walks around both car footprints', async () => {
+  const { route } = await import('./route.js')
+  solids.length = 0
+  for (const [x, , z, yaw] of fleet) block(x, z, yaw ? 4.81 : 1.88, yaw ? 1.89 : 4.74)
+  const { camera, tick, key } = harness()
+  const stops = {}
+  for (const { moves, name, yaw } of route) {
+    camera.rotation.y = 0
+    for (const [direction, metres] of moves) {
+      key(direction)
+      tick(Math.round((metres / 1.62) * 60))
+      key(direction, false)
+      tick(68)
+    }
+    const { x, z } = camera.position
+    assert.ok(!solids.some(([a, b, w, d]) => Math.abs(a - x) < w && Math.abs(b - z) < d))
+    stops[name] = { x, z, yaw }
+  }
+  assert.equal(Math.round(stops.right.yaw - stops.left.yaw), 60)
+  assert.ok(stops['driver-side'].x < 0)
+  assert.ok(stops['passenger-side'].x > fleet[0][0] + 1)
+  assert.ok(stops['front-quarter'].z < fleet[0][2] - 2.45)
+  assert.ok(stops.hatch.x < fleet[1][0] - 2.5)
+  assert.ok(stops.headlamps.x > fleet[1][0] + 2.5)
 })

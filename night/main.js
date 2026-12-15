@@ -1,3 +1,5 @@
+import { transport, loadTransport } from './transport.js'
+import { readProbes, groundLight, reflectionsAtCars } from './probes.js'
 import { wide, tight, referenceCamera } from './calibration.js'
 import { diffraction, trackSources } from './optics.js'
 import { measure } from './survey.js'
@@ -19,6 +21,8 @@ import {
   mrt,
   output,
   normalView,
+  diffuseColor,
+  transmission,
   metalness,
   roughness,
   vec4,
@@ -37,7 +41,13 @@ import { sky, utilities, relight, seconds } from './lighting.js'
 const params = new URLSearchParams(location.search),
   still = params.has('still')
 const renderer = new T.WebGPURenderer({ forceWebGL: params.has('gl'), antialias: false })
-await Promise.all([renderer.init(), measure()])
+const [probes, grade, radiance] = await Promise.all([
+  readProbes(),
+  groundLight(),
+  loadTransport(),
+  renderer.init(),
+  measure(),
+])
 console.log(renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2')
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
@@ -81,12 +91,20 @@ sky()
 houses()
 utilities()
 plants()
+const startOfFleet = scene.children.length
 cars()
-ground()
+reflectionsAtCars(scene.children.slice(startOfFleet), probes)
+ground(grade)
 console.log('built')
 const pipeline = new T.RenderPipeline(renderer),
   passNode = pass(scene, camera)
-passNode.setMRT(mrt({ output, normal: vec4(normalView, metalness.mul(roughness.oneMinus())) }))
+passNode.setMRT(
+  mrt({
+    output,
+    albedo: vec4(diffuseColor.rgb.mul(metalness.oneMinus()).mul(transmission.mul(0.77).oneMinus()), 1),
+    normal: vec4(normalView, metalness.mul(roughness.oneMinus())),
+  }),
+)
 const beauty = passNode.getTextureNode(),
   normals = passNode.getTextureNode('normal')
 const reflections = ssr(beauty, passNode.getTextureNode('depth'), normals, normals.a, null, camera)
@@ -100,8 +118,18 @@ contact.resolutionScale = 0.65
 contact.radius.value = 0.56
 contact.thickness.value = 0.43
 contact.samples.value = 12
+const volume = transport(
+  camera,
+  radiance,
+  passNode.getTextureNode('depth'),
+  normals,
+  passNode.getTextureNode('albedo'),
+  still,
+)
 const color = beauty.rgb
-  .mul(contact.r.mul(0.7).add(0.3))
+  .mul(volume.a)
+  .add(volume.rgb)
+  .mul(contact.r.mul(0.8).add(0.2))
   .add(glow.rgb)
   .add(diffraction(beauty))
   .add(reflections.rgb.mul(0.44))
@@ -173,6 +201,15 @@ window.ready = true
 console.log('ready', renderer.info.render.calls, renderer.info.render.triangles)
 const sound = ambience(),
   update = walk(camera, renderer.domElement, frame)
+// Deterministic still captures can step the same collision and walking
+// code as the interactive loop without depending on the capture frame rate.
+if (still)
+  window.survey = (yaw, pitch, frames, draw) => {
+    camera.rotation.set(pitch, -yaw, 0, 'YXZ')
+    for (let k = 0; k < frames; k++) update(1 / 60)
+    if (draw) render()
+    return camera.position.toArray()
+  }
 let last = 0
 if (!still) {
   let warmup = 0,
