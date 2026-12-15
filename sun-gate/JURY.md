@@ -137,3 +137,7 @@ The physical turn is visible before the reaction shots. The child clears the def
 
 - **03:43.** Wrap a fingertip over the rim or press the half against the chest. The angle currently exposes the space where a grip should be.
 - **04:40–04:44.** Let the harbour sound carry the line about James before the final musical flourish. The audience has just been asked to move from the relief of one reunion to the permanence of another family’s loss.
+
+### Final projection check
+
+I recommend both pickups in print `6c80f765a7dda7b6c56525a23d7449760bc9d4f7ec6d6833e76a50fc8e349d9d` over `444c034d`. At 02:02–02:08 the girl’s thumb braces the tally below 27, matching her grip at 03:38. At 03:43–03:46 the officer’s gloved fingers hold the rim against his chest as his free hand rises. The number remains legible in both shots. Packet hashes and timestamps matched for the entire soundtrack and every video packet outside those nine seconds. **Story still passes at 21/25. Visuals still pass at 21/25.** My reservation about the closing music remains.

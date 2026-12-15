@@ -20,11 +20,13 @@ void vale(V foot, float yaw, float nod, float call, float raise, float handDown,
                 hand = glm::mix(V(.24, 1.266, -.19), V(.21, .95, -.31), open);
                 hand = glm::mix(hand, V(.122, 2.117, -.241), beat(196.06, 197.4));
             } else
-                hand = V(.327, 1.404, .298);
+                hand = V(.193, 1.377, .143);
         }
         brit::sleeve(3, p.upper({.006, .447, .202 * j}), hand, j, true, V(0));
         if (token && j > 0) {
-            Scope coin(hand + V(.019, .065, .022), -.163, .047f);
+            bool close = t >= 195 && t < 198;
+            Scope coin(hand + (close ? V(.023, .062, -.032) : V(.019, .065, .022)), close ? .48f : -.163f,
+                       .047f);
             rotate(-.278, X);
             tally::half(false);
         }
