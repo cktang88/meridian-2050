@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
     <link rel="icon" href="data:," />
     <title>Meridian · Night Walk</title>
-    <style>body{touch-action:none;background:#070912;margin:0;overflow:hidden}canvas{cursor:pointer;display:block}#arrival{z-index:1;color:#f8f4ed;background:#090c15;place-items:end center;font:14px/1.4 system-ui,sans-serif;transition:opacity .35s ease-in;display:grid;position:fixed;inset:0;overflow:hidden}#arrival img{object-fit:cover;filter:blur(10px);opacity:.62;width:110%;height:110%;position:absolute;inset:-5%}#arrival:after{content:"";background:linear-gradient(#0000 35%,#06080f55 58%,#06080ff2);position:absolute;inset:0}#arrival section{z-index:1;text-shadow:0 1px 6px #02030a;width:min(380px,78vw);margin-bottom:max(10vh,52px);position:relative}#arrival h1{letter-spacing:-.02em;margin:0 0 20px;font:400 30px/1.2 Georgia,serif}#arrival .caption{color:#e9e4da;justify-content:space-between;font-size:13px;display:flex}#arrival output{font-variant-numeric:tabular-nums}#loading{background:#ffffff38;border-radius:4px;height:4px;margin-top:10px;overflow:hidden}#loading:before{content:"";height:100%;width:var(--filled,0%);background:#ffdeaa;display:block}#arrival.done{opacity:0;pointer-events:none}#arrival a{color:inherit}@media (prefers-reduced-motion:reduce){#arrival{transition:none}}</style>
-    <script type="module" crossorigin src="./assets/index-B39ErVPx.js"></script>
+    <style>body{touch-action:none;background:#070912;margin:0;overflow:hidden}canvas{cursor:pointer;display:block}#arrival{z-index:1;color:#f8f4ed;background:#090c15;place-items:end center;font:14px/1.4 system-ui,sans-serif;transition:opacity .35s ease-in;display:grid;position:fixed;inset:0;overflow:hidden}#arrival img{object-fit:cover;filter:blur(10px);opacity:.62;width:110%;height:110%;position:absolute;inset:-5%}#arrival:after{content:"";background:linear-gradient(#0000 35%,#06080f55 58%,#06080ff2);position:absolute;inset:0}#arrival section{z-index:1;text-shadow:0 1px 6px #02030a;width:min(380px,78vw);margin-bottom:max(6vh,28px);position:relative}#arrival h1{letter-spacing:-.02em;margin:0 0 20px;font:400 30px/1.2 Georgia,serif}#arrival .caption{color:#e9e4da;justify-content:space-between;font-size:13px;display:flex}#arrival output{font-variant-numeric:tabular-nums}#loading{background:#ffffff38;border-radius:4px;height:4px;margin-top:10px;overflow:hidden}#loading:before{content:"";height:100%;width:var(--filled,0%);background:#ffdeaa;display:block}#shaders{font-variant-numeric:tabular-nums;color:#ffdeaa;min-height:46px;margin-top:12px;font-size:13px}#shader-number{float:right;letter-spacing:.04em;margin-left:10px}#shader-name:not(:empty):before{content:"";background:currentColor;border-radius:50%;width:6px;height:6px;margin:0 9px 2px 2px;animation:1.2s ease-in-out infinite alternate pulse;display:inline-block;box-shadow:0 0 9px #ffc27699}@keyframes pulse{to{opacity:.38}}#shader-previous{color:#c4c2be;margin-top:5px;font-size:12px}#shader-previous:not(:empty):before{content:"✓";margin-right:7px}#arrival.done{opacity:0;pointer-events:none}#arrival a{color:inherit}@media (prefers-reduced-motion:reduce){#arrival{transition:none}#shader-name:not(:empty):before{animation:none}}</style>
+    <script type="module" crossorigin src="./assets/index-q0M5peqN.js"></script>
   </head>
   <body>
     <div id="arrival">
@@ -15,6 +15,10 @@
         <h1>Night Walk</h1>
         <div class="caption"><span role="status" id="stage">Loading the scene</span><output>0%</output></div>
         <div id="loading" role="progressbar" aria-labelledby="stage" aria-valuenow="0"></div>
+        <div id="shaders">
+          <span id="shader-number"></span><span id="shader-name"></span>
+          <div id="shader-previous" aria-hidden="true"></div>
+        </div>
       </section>
     </div>
   </body>
